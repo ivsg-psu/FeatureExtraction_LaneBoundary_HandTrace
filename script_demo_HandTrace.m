@@ -181,22 +181,14 @@ figNum = 10001;
 titleString = sprintf('Demo case 1: trace by category, with menus made from a list');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 
-menuLines = [
-	"Regions, 0.5*[1 1 1], 5, notRequired, patch"
-	"Regions_ParkingLot, 0.5*[1 1 1], 5, notRequired, patch"
-	"Stripes, 0.5*[1 1 1], 5, notRequired, path"
-	"Stripes_Painted, 0.5*[1 1 1], 5, notRequired, path"
-	"Stripes_Painted_WhiteSingleSolid, 0.7*[1 1 1], 5, notRequired, path"
-	"Stripes_Painted_YellowSingleSolid, [1 1 0], 5, notRequired, path"
-	];
-menuFile = fullfile(tempdir,'HandTrace_demoMenu.txt');
-writelines(menuLines, menuFile);
+% The full list of road features. To trace fewer, copy the file, delete the
+% lines not needed, and give the name of the copy here.
+menuFile = fullfile(pwd,'Data','MenuCategories.txt');
 
 figHandle = figure(figNum); clf(figHandle);
 fcn_plotRoad_plotLL([],[],figHandle);
 set(findobj(figHandle,'Type','geoaxes'),'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
 fcn_HandTrace_createMenusFromFile(menuFile, figHandle);
-delete(menuFile);
 
 %% Demo case 2: trace one set of lines
 % Starts from the points traced earlier, if there are any. The result is
@@ -216,9 +208,9 @@ traceTable = {
 	fullfile('LTITestTrack','pavementBoundaries_LTITestTrack.mat'),                  'pavementBoundaries',                [], []
 	fullfile('LTITestTrack','laneMarkings_doubleYellow_position_LTITestTrack.mat'),  'laneMarkings_doubleYellow_position',[], []
 	fullfile('LTITestTrack','laneMarkings_doubleYellow_marking_LTITestTrack.mat'),   'laneMarkings_doubleYellow_marking', [], []
-	fullfile('LTITestTrack','laneMarkings_singleYellowDashed_LTITestTrack.mat'),     'laneMarkings_singleYellowDashed',   [], []
-	fullfile('LTITestTrack','laneMarkings_singleWhite_LTITestTrack.mat'),            'laneMarkings_singleWhite',          [], []
-	fullfile('LTITestTrack','parkingSpots_LTITestTrack.mat'),                        'parkingSpots',                      [], []
+	fullfile('LTITestTrack','laneMarkings_singleYellowDashed_LTITestTrack_OLD.mat'), 'laneMarkings_singleYellowDashed',   [], []
+	fullfile('LTITestTrack','laneMarkings_singleWhite_LTITestTrack_OLD.mat'),        'laneMarkings_singleWhite',          [], []
+	fullfile('LTITestTrack','parkingSpots_LTITestTrack_OLD.mat'),                    'parkingSpots',                      [], []
 	fullfile('LTITestTrack','stopLines_LTITestTrack.mat'),                           'stopLines',                         [], []
 	fullfile('LTITestTrack','obstacles_LTITestTrack.mat'),                           'obstacles',                         [], []
 	fullfile('LTITestTrack','bridge_LTITestTrack.mat'),                              'bridge',                            [], []

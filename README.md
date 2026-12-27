@@ -360,7 +360,7 @@ fcn_HandTrace_createMenusFromFile adds menus to a map figure, one for each featu
 Stripes_Painted_WhiteSingleSolid, 0.7*[1 1 1], 5, notRequired, path
 ```
 
-The drawing types are: path, points, patch, aabb (a box), directedPath, directedPathTwoWay and oneSidedSegment.
+The full list of features is in Data/MenuCategories.txt; lines that start with % are comments. The drawing types are: path, points, patch, aabb (a box), directedPath, directedPathTwoWay and oneSidedSegment.
 
 In the figure, choose a menu and "Show Category", then an entry and "Edit", to click its points on the map. In the "Data" menu, "Save Data" keeps all the traces in one file, and "Load Data" brings them back.
 

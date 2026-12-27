@@ -33,6 +33,7 @@ function fcn_HandTrace_createMenusFromFile(filename, figHandle)
 %   % for these.
 % - The type directedPathTwoWay is now drawn as a directed path (the library
 %   % has no two-way type). The entry and the saved file keep the type.
+% - Lines of the menu file that start with a percent sign are comments
 
 
 % Create the "Data" menu options (Save, Load)
@@ -52,6 +53,7 @@ handleLoadData = uimenu(dataHandle, 'Text', 'Load Data', ...  % 		% 'Checked', '
 lines = readlines(filename);
 lines = strtrim(lines);              % trim whitespace
 lines = lines(~(lines == ""));       % remove empty lines
+lines = lines(~startsWith(lines,"%")); % remove comment lines
 
 % Populate the menu options
 menuStruct = fcn_INTERNAL_createMenusFromLines(figHandle, lines);

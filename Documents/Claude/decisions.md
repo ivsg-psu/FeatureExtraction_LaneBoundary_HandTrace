@@ -38,3 +38,15 @@ Affects: W004.
 Look at the sizes of the variables inside the five very small trace files and report; restore nothing yet.  ← Q004
 Why: whether they were emptied on purpose is not known.
 Affects: W009.
+
+*D006 and D007: Sean's answers in the Kit's chat (2026-12-27, about 4:39 AM), passed on by the Kit's session, in its wording.*
+
+## D006 · 2026-12-27 04:39 ET (about) · Sean Brennan (relayed by the Kit, its Q386)
+Remove the five empty trace files; the `_OLD` files stay, under their names.  ← Q005
+Why: not given.
+Affects: W009, Data/, script_demo_HandTrace.m.
+
+## D007 · 2026-12-27 04:39 ET (about) · Sean Brennan (relayed by the Kit, its Q387)
+Remove the two BreakDataIntoLaps zips in `Releases/` and the BreakDataIntoLaps release checklist in `Documents/`.  ← Q006
+Why: not given.
+Affects: W007.
