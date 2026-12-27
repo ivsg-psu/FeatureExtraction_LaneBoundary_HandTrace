@@ -15,6 +15,7 @@ Regions_Paved_ShoulderOfRoad, 0.5*[1 1 1], 5, notRequired, patch
 Regions_Paved_Driveway, 0.5*[1 1 1], 5, notRequired, patch
 Regions_Paved_DrivableSurface, 0.5*[1 1 1], 5, notRequired, patch
 Regions_Paved_ParkingLot, 0.5*[1 1 1], 5, notRequired, patch
+Regions_Paved_Intersection, 0.5*[1 1 1], 5, notRequired, patch
 Regions_UnPaved_PrimaryRoad, [0.588 0.294 0], 5, notRequired, patch
 Regions_UnPaved_ShoulderOfRoad, [0.502 0.349 0.263], 5, notRequired, patch
 Regions_UnPaved_Driveway, [0.588 0.294 0], 5, notRequired, patch

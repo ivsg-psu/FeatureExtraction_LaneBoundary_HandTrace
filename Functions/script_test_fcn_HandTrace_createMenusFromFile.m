@@ -83,7 +83,7 @@ fcn_HandTrace_createMenusFromFile(fname, figHandle);
 
 % Check that the menus exist, at all three levels
 menuStruct = get(figHandle,'UserData');
-assert(isstruct(menuStruct.Signs.Green.Go));
+assert(isstruct(menuStruct.Signs.Green.Go)); % three levels: Signs, Green, Go
 assert(strcmp(menuStruct.Waypoints.selfDrawingType,'points'));
 assert(~isempty(findall(figHandle,'Type','uimenu','Text','Load Data')));
 
@@ -135,6 +135,10 @@ fcn_plotRoad_plotLL([],[],(figHandle));
 set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
 	
 fcn_HandTrace_createMenusFromFile(fname, figHandle);
+
+% Check that the full list became menus
+menuStruct = get(figHandle,'UserData');
+assert(strcmp(menuStruct.Regions.Paved.Intersection.selfDrawingType,'patch'));
 
 % The list is part of the repo, so it is not deleted here
 
@@ -294,6 +298,11 @@ for ith_line = 1:numel(menuLines)
 end
 menuNames = strtrim(extractBefore(menuLines,','));
 assert(numel(unique(menuNames))==numel(menuNames),'A name is in the list twice');
+
+% Intersections are traced as regions, drawn as patches
+intersectionLine = menuLines(menuNames=="Regions_Paved_Intersection");
+assert(isscalar(intersectionLine));
+assert(endsWith(intersectionLine,'patch'));
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

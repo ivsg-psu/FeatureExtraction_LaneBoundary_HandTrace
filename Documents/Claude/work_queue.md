@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2026-12-27)
-Next IDs: Q009 · S001 · W014 · D008 · T002 · B004 · L001 · R001
+Next IDs: Q009 · S001 · W014 · D009 · T002 · B004 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -59,8 +59,7 @@ Next IDs: Q009 · S001 · W014 · D008 · T002 · B004 · L001 · R001
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
 ### Questions
-*Self-contained: files, items, options (recommended first), what each leads to. Q007 is asked by the Kit's session, not here.*
-- **Q007**: The older category lists of HandTrace had a region called "Intersection"; the menu tool's list, `Data/MenuCategories.txt`, has none. Should it be added? (A) Yes: Claude adds `Regions_Paved_Intersection`, a patch, next to the parking lot. (B) No: intersections are not traced as regions.
+*Self-contained: files, items, options (recommended first), what each leads to.*
 
 - **Q008** (asked in this repo's chat): May Claude move HandTrace to the lab's template v1.10 as listed in `Documents/Claude/migration_change_list_2026-12-27.md`? It includes the update of CLAUDE.md and one download of the latest library releases into the git-ignored `Utilities/`, where older copies are replaced. (A) Yes, the whole list, with the four demos as proposed: two standard ones, one that ends in a live map, one live tracing tool. (B) Yes, but standard demos only: no live map from the menu; tracing stays a script run by name. (C) Not now.
 
@@ -84,6 +83,7 @@ Next IDs: Q009 · S001 · W014 · D008 · T002 · B004 · L001 · R001
 - **W012**: out of date in CLAUDE.md: the state paragraph and Commands (the demo now runs in three cases; the README names the right script), Layout (`Data/MenuCategories.txt`, `DEPRECATED/`; no `Releases/`, no `exampleMenuCallbacks.m` in the root), Single sources (one feature list), units (confirmed: latitude, longitude in degrees, D003), the Gotchas about the demo saving over a tracked file and about the retired tool's test. The update was asked by another session, so it waits for Sean's own yes.
 
 ## Finished (newest first)
+- 2026-12-27 `Regions_Paved_Intersection` added to the feature list, now 352 features (D008). Guard: test cases 10003 and 20003. Checked the same hour: no branch on GitHub holds work that `main` lacks, except this session's own.
 - 2026-12-27 W011: one feature list, `Data/MenuCategories.txt`, moved out of the test script (374 lines, 23 of them repeated, so 351). The older lists are in `DEPRECATED/Categories/`; compared by the last part of each name, only "Intersection" is missing (Q007), and the others were renamed (such as the sign numbers). Guard: test case 20003.
 - 2026-12-27 W009: the five trace files that held only one empty row are removed (D006). The demo now starts single white, single yellow dashed and parking spots from their `_OLD` files. `laneMarkings_doubleYellow_position_LTITestTrack_OLD.mat` is also one empty row; it stays, as D006 says.
 - 2026-12-27 W007: files from other work are gone or in `DEPRECATED/` (the two zips and the checklist removed, D007).

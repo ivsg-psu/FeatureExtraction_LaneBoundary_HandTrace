@@ -50,3 +50,8 @@ Affects: W009, Data/, script_demo_HandTrace.m.
 Remove the two BreakDataIntoLaps zips in `Releases/` and the BreakDataIntoLaps release checklist in `Documents/`.  ← Q006
 Why: not given.
 Affects: W007.
+
+## D008 · 2026-12-27 04:58 ET (about) · Sean Brennan (relayed by the Kit, its Q391)
+Add the region `Regions_Paved_Intersection`, a patch, to the feature list.  ← Q007
+Why: not given.
+Affects: Data/MenuCategories.txt and the menu tool's test.
