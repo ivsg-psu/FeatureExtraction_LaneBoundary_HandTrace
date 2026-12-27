@@ -19,6 +19,20 @@ function fcn_HandTrace_createMenusFromFile(filename, figHandle)
 % string, which is a submenu under the menu item of the first string.
 % Create a simple example showing the usage including at least 3 menus, 1
 % submenu, and 1 sub-sub menu.
+%
+% See the script: script_test_fcn_HandTrace_createMenusFromFile
+% for examples and tests.
+
+% REVISION HISTORY:
+%
+% 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Load Data now brings back the traces of every menu level. Before, only
+%   % entries directly under a top menu came back.
+% - Patches, directed paths and one-sided segments can now be edited, shown,
+%   % hidden and loaded: the drawing library returns several graphics objects
+%   % for these.
+% - The type directedPathTwoWay is now drawn as a directed path (the library
+%   % has no two-way type). The entry and the saved file keep the type.
 
 
 % Create the "Data" menu options (Save, Load)
@@ -189,7 +203,7 @@ if flagShowInfo
 
 	% Turn on the plot
 	if isfield(thisStructure,'selfDataHandleToDataPlot')
-		set(thisStructure.selfDataHandleToDataPlot,'Visible','on');
+		fcn_INTERNAL_setPlot(thisStructure.selfDataHandleToDataPlot,'Visible','on');
 	end
 
 	% Mark that the plot has updated
@@ -212,7 +226,7 @@ else
 	end
 	% Turn off the plot
 	if isfield(thisStructure,'selfDataHandleToDataPlot')
-		set(thisStructure.selfDataHandleToDataPlot,'Visible','off');
+		fcn_INTERNAL_setPlot(thisStructure.selfDataHandleToDataPlot,'Visible','off');
 	end
 
 	% Mark that the plot has updated
@@ -238,7 +252,7 @@ figHandle = fcn_INTERNAL_getFigHandleFromSource(src);
 menuStruct = get(figHandle,'UserData');
 parts = strsplit(fullKey, '.');
 subStructure = getfield(menuStruct, parts{:});
-inputType = subStructure.selfDrawingType;
+inputType = fcn_INTERNAL_drawingTypeForLibrary(subStructure.selfDrawingType);
 startingXY = subStructure.selfData;
 
 % Grab the current properties of the figure, so that we can open up a new
@@ -275,13 +289,14 @@ newSubStructure = subStructure;
 % Make sure changes are visible
 newSubStructure.selfIsVisible = true;
 
-newPlotHandle = fcn_GetUserInputPath_updateDrawing(newSelfData, (inputType), (newSubStructure.selfDataHandleToDataPlot), (figHandle));
+% Draw from scratch: the plot made with the menu is a single line, and the
+% library needs its own kind of handle for patches and arrows
+fcn_INTERNAL_deletePlot(newSubStructure.selfDataHandleToDataPlot);
+newPlotHandle = fcn_GetUserInputPath_updateDrawing(newSelfData, (inputType), [], (figHandle));
 newSubStructure.selfDataHandleToDataPlot = newPlotHandle;
-set(newSubStructure.selfDataHandleToDataPlot,'Visible','on')
-% set(newSubStructure.selfDataHandleToDataPlot,'LatitudeData',newSelfData(:,1));
-% set(newSubStructure.selfDataHandleToDataPlot,'LongitudeData',newSelfData(:,2));
-set(newSubStructure.selfDataHandleToDataPlot,'Color',newSubStructure.selfColor);
-set(newSubStructure.selfDataHandleToDataPlot,'LineWidth',newSubStructure.selfSize);
+fcn_INTERNAL_setPlot(newPlotHandle,'Visible','on');
+fcn_INTERNAL_setPlot(newPlotHandle,'Color',newSubStructure.selfColor);
+fcn_INTERNAL_setPlot(newPlotHandle,'LineWidth',newSubStructure.selfSize);
 newSubStructure.selfDataFlagDataHasChanged = true;
 
 % Change the menu
@@ -369,9 +384,9 @@ for ith_struct = numStructures:-1:1
                                                                                                                                           
                     % Change the visibility of the plot
                     if flagsShowMenuData(ith_struct,1)
-                        set(plotHandle,'Visible','on');						
+                        fcn_INTERNAL_setPlot(plotHandle,'Visible','on');
                     else
-                        set(plotHandle,'Visible','off');
+                        fcn_INTERNAL_setPlot(plotHandle,'Visible','off');
                     end
                     
 
@@ -665,36 +680,8 @@ if strcmpi(choice,'yes')
 		lines = menuStruct.selfLines;
 		tempStruct = fcn_INTERNAL_createMenusFromLines(figHandle, lines); 
 
-		% Copy the data plots into the new menu structure
-		allFields = fieldnames(menuStruct);
-		for ith_field = 1:length(allFields)
-			thisField = allFields{ith_field};
-			if isfield(tempStruct, thisField) && isstruct(tempStruct.(thisField))
-				% Loop through all the children
-				allSubFields = fieldnames(menuStruct.(thisField));
-				for ith_subfield = 1:length(allSubFields)
-					thisSubfield = allSubFields{ith_subfield};
-					if isstruct(menuStruct.(thisField).(thisSubfield))
-
-						tempSubStructure = menuStruct.(thisField).(thisSubfield);
-						newPlotHandle = fcn_GetUserInputPath_updateDrawing(tempSubStructure.selfData, tempSubStructure.selfDrawingType, [], (figHandle));
-						set(newPlotHandle,'Color',tempSubStructure.selfColor);
-						set(newPlotHandle,'LineWidth',tempSubStructure.selfSize);
-
-						% Update all the fields
-						tempStruct.(thisField).(thisSubfield).selfIsVisible = menuStruct.(thisField).(thisSubfield).selfIsVisible;
-						tempStruct.(thisField).(thisSubfield).selfData = menuStruct.(thisField).(thisSubfield).selfData;
-						tempStruct.(thisField).(thisSubfield).selfDataFlagDataHasChanged = true;
-						tempStruct.(thisField).(thisSubfield).selfDataHandleToDataPlot = newPlotHandle;
-					end
-				end
-			else
-				% Copy over directly
-				tempStruct.(thisField) = menuStruct.(thisField);
-			end
-		end
-
-		menuStruct = tempStruct;
+		% Copy the data plots into the new menu structure, at every menu level
+		menuStruct = fcn_INTERNAL_restoreSavedEntries(tempStruct, menuStruct, figHandle);
 
 		% Save results
 		set(figHandle,'UserData',menuStruct);
@@ -714,6 +701,94 @@ else
 end
 
 end % Ends fcn_INTERNAL_fileLoad
+
+%% fcn_INTERNAL_restoreSavedEntries
+function newStruct = fcn_INTERNAL_restoreSavedEntries(newStruct, savedStruct, figHandle)
+% Copies the traces of a saved session into freshly made menus, and draws
+% them. Each entry of the menu is a structure inside its parent's structure,
+% so this function calls itself to reach the entries at every level.
+
+allFields = fieldnames(savedStruct);
+for ith_field = 1:length(allFields)
+	thisField = allFields{ith_field};
+	savedEntry = savedStruct.(thisField);
+
+	if isfield(newStruct, thisField) && isstruct(newStruct.(thisField)) && isstruct(savedEntry)
+		newEntry = newStruct.(thisField);
+
+		% The new menus come with an empty plot for each entry. Replace it.
+		fcn_INTERNAL_deletePlot(newEntry.selfDataHandleToDataPlot);
+		newPlotHandle = fcn_GetUserInputPath_updateDrawing(savedEntry.selfData, ...
+			fcn_INTERNAL_drawingTypeForLibrary(savedEntry.selfDrawingType), [], (figHandle));
+		fcn_INTERNAL_setPlot(newPlotHandle,'Color',savedEntry.selfColor);
+		fcn_INTERNAL_setPlot(newPlotHandle,'LineWidth',savedEntry.selfSize);
+
+		newEntry.selfIsVisible = savedEntry.selfIsVisible;
+		newEntry.selfData = savedEntry.selfData;
+		newEntry.selfDataFlagDataHasChanged = true;
+		newEntry.selfDataHandleToDataPlot = newPlotHandle;
+
+		% Do the same for the entries underneath this one
+		newStruct.(thisField) = fcn_INTERNAL_restoreSavedEntries(newEntry, savedEntry, figHandle);
+
+	elseif ~isfield(newStruct, thisField)
+		% Not part of the new menus (for example, selfLines): copy as it is
+		newStruct.(thisField) = savedEntry;
+	end
+end
+end % Ends fcn_INTERNAL_restoreSavedEntries
+
+%% fcn_INTERNAL_drawingTypeForLibrary
+function libraryType = fcn_INTERNAL_drawingTypeForLibrary(drawingType)
+% The GetUserInputPath library has no two-way path. It is drawn as a directed
+% path; the menu entry and the saved file keep the name directedPathTwoWay.
+libraryType = drawingType;
+if strcmpi(drawingType,'directedPathTwoWay')
+	libraryType = 'directedPath';
+end
+end % Ends fcn_INTERNAL_drawingTypeForLibrary
+
+%% fcn_INTERNAL_plotObjects
+function plotObjects = fcn_INTERNAL_plotObjects(plotHandle)
+% Lists the graphics objects of one drawing. The library returns one line for
+% simple types, and a cell array for others: {line; patches or arrows}.
+if ~iscell(plotHandle)
+	plotHandle = {plotHandle};
+end
+plotObjects = {};
+for ith_cell = 1:numel(plotHandle)
+	theseObjects = plotHandle{ith_cell};
+	for ith_object = 1:numel(theseObjects)
+		if isgraphics(theseObjects(ith_object))
+			plotObjects{end+1} = theseObjects(ith_object); %#ok<AGROW>
+		end
+	end
+end
+end % Ends fcn_INTERNAL_plotObjects
+
+%% fcn_INTERNAL_setPlot
+function fcn_INTERNAL_setPlot(plotHandle, propertyName, propertyValue)
+% Sets a property on every graphics object of one drawing that has it
+plotObjects = fcn_INTERNAL_plotObjects(plotHandle);
+for ith_object = 1:numel(plotObjects)
+	if isprop(plotObjects{ith_object},propertyName)
+		set(plotObjects{ith_object},propertyName,propertyValue);
+	end
+	if strcmp(propertyName,'Color') && isprop(plotObjects{ith_object},'FaceColor')
+		% Filled areas have a face color instead
+		set(plotObjects{ith_object},'FaceColor',propertyValue);
+	end
+end
+end % Ends fcn_INTERNAL_setPlot
+
+%% fcn_INTERNAL_deletePlot
+function fcn_INTERNAL_deletePlot(plotHandle)
+% Removes every graphics object of one drawing
+plotObjects = fcn_INTERNAL_plotObjects(plotHandle);
+for ith_object = 1:numel(plotObjects)
+	delete(plotObjects{ith_object});
+end
+end % Ends fcn_INTERNAL_deletePlot
 
 %% fcn_INTERNAL_parseBBoxFilename
 function [ymin, xmin, ymax, xmax, zoomLevel] = fcn_INTERNAL_parseBBoxFilename(filename)

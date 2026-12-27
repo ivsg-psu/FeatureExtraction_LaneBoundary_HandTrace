@@ -16,3 +16,25 @@ Affects: <W-IDs, files, skills>
 Set up this repo from Claude_BrennanStarterKit with profiles core, matlab.
 Why: uniform behavior across projects.
 Affects: CLAUDE.md, .claude/, Documents/Claude/.
+
+*D002 to D005: Sean's answers were given in the Kit's chat (2026-12-27, 4:22 to 4:26 AM) and passed on by the Kit's session at 4:26 AM; they are the Kit's wording, not Sean's own.*
+
+## D002 · 2026-12-27 04:26 ET · Sean Brennan (relayed by the Kit, its Q372)
+Both draft goals of this repo stand (G1, G2).  ← Q001
+Why: not given.
+Affects: work_queue.md, Goals.
+
+## D003 · 2026-12-27 04:26 ET · Sean Brennan (relayed by the Kit, its Q377)
+Traced points are latitude, longitude, in degrees. The file format stays as it is until RepoCensus says who reads the files.  ← Q002 (first half)
+Why: not given.
+Affects: W010, saved trace files, CLAUDE.md (Conventions).
+
+## D004 · 2026-12-27 04:26 ET · Sean Brennan (relayed by the Kit, its Q378)
+Retire `fcn_HandTrace_traceEachCategory`: it and its test move to a `DEPRECATED` folder; the category lists serve the menu tool only.  ← Q003
+Why: not given.
+Affects: W004.
+
+## D005 · 2026-12-27 04:26 ET · the Kit's default, told to Sean (relayed by the Kit)
+Look at the sizes of the variables inside the five very small trace files and report; restore nothing yet.  ← Q004
+Why: whether they were emptied on purpose is not known.
+Affects: W009.

@@ -26,15 +26,22 @@
 % 
 % 2026_06_12 by Sean Brennan, sbrennan@psu.edu
 % - Added automatic menu loading
-
+%
+% 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - The demo now runs to its end, in three cases: menus, one trace, pictures
+% - A new trace is saved in a new file, never over an earlier one
+% - Removed the unfinished second half (a repeat of the first)
+% - Retired fcn_HandTrace_traceEachCategory (moved to the DEPRECATED folder)
 
 
 % TO-DO:
 %
 % 2026_02_17 by Sean Brennan, sbrennan@psu.edu
 %   % * Main code needs to be updated
-%   % * Need to finish traceEachCategory
 %   % * Need way to compare maps
+%   % * Turn demo case 2 into a function with name-value inputs: MapCenter,
+%   %   % ZoomLevel, SaveFileName, LoadFileName, FlagMergeLoadIntoSave,
+%   %   % MarkerColor, Marker
 %
 % 2026_04_21 by Sean Brennan, sbrennan@psu.edu
 % - add pictures of each type of marking!
@@ -164,469 +171,126 @@ end
 
 disp('Welcome to the demo code for the HandTrace library!')
 
-%% Section for Jaime to digitize test track
+%% Demo case 1: trace by category, with menus made from a list
+% Each line of the list makes one menu entry:
+%   Menu_Submenu_Subsubmenu, color, size, required or notRequired, drawing type
+% In the figure: choose a menu, "Show Category", then an entry and "Edit" to
+% click points on the map. "Data", "Save Data" keeps the traces in a file,
+% and "Data", "Load Data" brings them back.
 figNum = 10001;
-titleString = sprintf('Section for Jaime to digitize Penn State test track');
+titleString = sprintf('Demo case 1: trace by category, with menus made from a list');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); clf;
 
+menuLines = [
+	"Regions, 0.5*[1 1 1], 5, notRequired, patch"
+	"Regions_ParkingLot, 0.5*[1 1 1], 5, notRequired, patch"
+	"Stripes, 0.5*[1 1 1], 5, notRequired, path"
+	"Stripes_Painted, 0.5*[1 1 1], 5, notRequired, path"
+	"Stripes_Painted_WhiteSingleSolid, 0.7*[1 1 1], 5, notRequired, path"
+	"Stripes_Painted_YellowSingleSolid, [1 1 0], 5, notRequired, path"
+	];
+menuFile = fullfile(tempdir,'HandTrace_demoMenu.txt');
+writelines(menuLines, menuFile);
 
-% For Reber
-if 1==1
-    % figNum = 10004;
-    % fcn_plotRoad_plotLL([],[],(figNum));
-    % set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
-    % fileNameLaneBoundaries = fullfile(pwd,'Data','laneBoundaries_ReberParkingLot.mat');
-	% traceVariableName = 'boundariesReber';
+figHandle = figure(figNum); clf(figHandle);
+fcn_plotRoad_plotLL([],[],figHandle);
+set(findobj(figHandle,'Type','geoaxes'),'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
+fcn_HandTrace_createMenusFromFile(menuFile, figHandle);
+delete(menuFile);
 
-	% figNum = 10004;
-    % fcn_plotRoad_plotLL([],[],(figNum));
-    % set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
-    % fileNameLaneBoundaries = fullfile(pwd,'Data','centerline_ReberParkingLot.mat');
-	% traceVariableName = 'centerlineReber';
+%% Demo case 2: trace one set of lines
+% Starts from the points traced earlier, if there are any. The result is
+% saved in a NEW file with the date and time in its name, so an earlier trace
+% is never overwritten. To keep the new trace, rename its file by hand.
+%
+% Pick what to trace: the row number in the table below.
+traceNumber = 1;
 
-    figNum = 10004;
-    fcn_plotRoad_plotLL([],[],(figNum));
-    set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
-    fileNameLaneBoundaries = fullfile(pwd,'Data','parkingSpaces_ReberParkingLot.mat');
-	traceVariableName = 'parkingSpaces';
-end
+% Columns: file in the Data folder, variable name, map center, zoom level. An
+% empty center means the plotting library's default, the test track.
+centerReber = [40.793695059681355 -77.864213807810174];
+traceTable = {
+	fullfile('Reber','parkingSpaces_ReberParkingLot.mat'),    'parkingSpaces',   centerReber, 20
+	fullfile('Reber','laneBoundaries_ReberParkingLot.mat'),   'boundariesReber', centerReber, 20
+	fullfile('Reber','centerline_ReberParkingLot.mat'),       'centerlineReber', centerReber, 20
+	fullfile('LTITestTrack','pavementBoundaries_LTITestTrack.mat'),                  'pavementBoundaries',                [], []
+	fullfile('LTITestTrack','laneMarkings_doubleYellow_position_LTITestTrack.mat'),  'laneMarkings_doubleYellow_position',[], []
+	fullfile('LTITestTrack','laneMarkings_doubleYellow_marking_LTITestTrack.mat'),   'laneMarkings_doubleYellow_marking', [], []
+	fullfile('LTITestTrack','laneMarkings_singleYellowDashed_LTITestTrack.mat'),     'laneMarkings_singleYellowDashed',   [], []
+	fullfile('LTITestTrack','laneMarkings_singleWhite_LTITestTrack.mat'),            'laneMarkings_singleWhite',          [], []
+	fullfile('LTITestTrack','parkingSpots_LTITestTrack.mat'),                        'parkingSpots',                      [], []
+	fullfile('LTITestTrack','stopLines_LTITestTrack.mat'),                           'stopLines',                         [], []
+	fullfile('LTITestTrack','obstacles_LTITestTrack.mat'),                           'obstacles',                         [], []
+	fullfile('LTITestTrack','bridge_LTITestTrack.mat'),                              'bridge',                            [], []
+	'laneBoundaries_Interstate99Toftrees.mat',  'laneBoundaries', [40.820145752792733 -77.894216100492017], 19.25
+	'laneBoundaries_PSU2Pittsburgh.mat',        'laneBoundaries', [40.8182 -77.9344],                       17
+	};
 
-
-% For Test Track
-if 1==0
-    figNum = 10005;
-    fcn_plotRoad_plotLL([],[],(figNum));
-    % set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
-    fileNameLaneBoundaries = fullfile(pwd,'Data','pavementBoundaries_LTITestTrack.mat');
-	traceVariableName = 'pavementBoundaries';
-
-	% % Yellow
-	% traceVariableName = 'solidSingleYellowLaneMarkings';
-    figNumImg = 10006;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidSingleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidSingleYellowLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'solidDoubleYellowLaneMarkings';
-    figNumImg = 10007;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDoubleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDoubleYellowLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedSingleYellowLaneMarkings';
-    figNumImg = 10008;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedSingleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedSingleYellowLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedDoubleYellowLaneMarkings';
-    figNumImg = 10009;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedDoubleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedDoubleYellowLaneMarkings','Interpreter','none');
-    
-	% traceVariableName = 'solidDashedDoubleYellowLaneMarkings';
-    figNumImg = 10010;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDashedDoubleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDashedDoubleYellowLaneMarkings','Interpreter','none');
-
-	 
-	% % White
-	% traceVariableName = 'solidSingleWhiteLaneMarkings';
-    figNumImg = 10011;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidSingleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidSingleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'solidDoubleWhiteLaneMarkings';
-    figNumImg = 10012;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDoubleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDoubleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedSingleWhiteLaneMarkings';
-    figNumImg = 10013;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedSingleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedSingleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'shortDashedWhiteLaneMarkings';
-    figNumImg = 10014;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','shortDashedWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('shortDashedWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dottedDashedWhiteLaneMarkings';
-    figNumImg = 10015;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dottedDashedWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dottedDashedWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedDoubleWhiteLaneMarkings';
-    figNumImg = 10016;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedDoubleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedDoubleWhiteLaneMarkings','Interpreter','none');
-
-    % traceVariableName = 'solidDashedDoubleWhiteLaneMarkings';
-    figNumImg = 10017;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDashedDoubleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDashedDoubleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'stopLineWhiteLaneMarkings';
-    figNumImg = 10018;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','stopLineWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('stopLineWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'crosswalkWhiteLaneMarkings';
-    figNumImg = 10019;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','crosswalkWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('crosswalkWhiteLaneMarkings','Interpreter','none');
-
-
-
-end
-
-% For I-99
-if 1==0
-    figNum = 10006;
-    fcn_plotRoad_plotLL([],[],(figNum));
-    set(gca,'MapCenter',[40.820145752792733 -77.894216100492017],'ZoomLevel',19.25);
-    fileNameLaneBoundaries = fullfile(pwd,'Data','laneBoundaries_Interstate99Toftrees.mat');
-end
-
-% For PSU to Pittsburgh (westbound)
-if 1==0
-    figNum = 10006;
-    fcn_plotRoad_plotLL([],[],(figNum));
-    set(gca,'MapCenter',[40.8182 -77.9344],'ZoomLevel',17);
-    fileNameLaneBoundaries = fullfile(pwd,'Data','laneBoundaries_PSU2Pittsburgh.mat');
-end
-
-
-if exist(fileNameLaneBoundaries,'file')
-	load(fileNameLaneBoundaries,traceVariableName);
-	eval(sprintf('priorBoundaries = %s;',traceVariableName));
-else
-	priorBoundaries = [];
-end
-
-
-
-boundariesByHand = fcn_GetUserInputPath_getUserInputPath((priorBoundaries),(figNum));
-eval(sprintf('%s = boundariesByHand;',traceVariableName));
-save(fileNameLaneBoundaries,traceVariableName);
-
-
-%% Section to functionalize
 figNum = 10002;
-titleString = sprintf('Section for Jaime to digitize Penn State test track');
+titleString = sprintf('Demo case 2: trace one set of lines');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); clf;
 
-'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20, 'SaveFileName', saveFileName,'LoadFileName', loadFileName, 'FlagMergeLoadIntoSave', flagMergeLoadIntoSave, 'MarkerColor',markerColor,'Marker'
+traceFile         = fullfile(pwd,'Data',traceTable{traceNumber,1});
+traceVariableName = traceTable{traceNumber,2};
+mapCenter         = traceTable{traceNumber,3};
+zoomLevel         = traceTable{traceNumber,4};
 
-function opts = myPlotOptions(varargin)
-%MYPLOTOPTIONS Parse name-value pairs and validate names.
-% opts = myPlotOptions('Color','r','LineWidth',2)
-
-    % Define valid names and defaults (use canonical names)
-    validNames = {'Color','LineWidth','Marker','Visible'};
-    defaults   = {'b',       1.0,         'o',     true};
-
-    % Create struct of defaults
-    opts = cell2struct(defaults, validNames, 2);
-
-    % If no inputs, return defaults
-    if isempty(varargin)
-        return
-    end
-
-    % Validate varargin length
-    if mod(numel(varargin),2)~=0
-        error('Name-value inputs must come in pairs.');
-    end
-
-    % For quick lookup: lower-case valid names
-    validLower = lower(validNames);
-
-    % Process pairs
-    for k = 1:2:numel(varargin)
-        name = varargin{k};
-        value = varargin{k+1};
-
-        if ~ischar(name) && ~isstring(name)
-            error('Parameter names must be character vectors or strings.');
-        end
-        name = char(name);                 % convert to char
-        lname = lower(name);
-
-        % Try exact case-insensitive match
-        idx = find(strcmp(lname, validLower));
-
-        % If no exact match, try unique partial match
-        if isempty(idx)
-            matches = startsWith(validLower, lname);
-            if nnz(matches)==1
-                idx = find(matches);
-            elseif nnz(matches)>1
-                error('Ambiguous parameter name "%s".', name);
-            end
-        end
-
-        if isempty(idx)
-            error('Unknown parameter name "%s".', name);
-        end
-
-        % Assign into opts using canonical name
-        opts.(validNames{idx}) = value;
-    end
+% Load the points traced earlier
+priorPoints = [];
+if exist(traceFile,'file')
+	priorData = load(traceFile);
+	if isfield(priorData,traceVariableName)
+		priorPoints = priorData.(traceVariableName);
+	end
 end
 
-% Default options
-o = myPlotOptions();
-
-% Override some options (case-insensitive)
-o = myPlotOptions('color','r','LineWidth',2);
-
-% Partial unique name allowed ('mar' -> 'Marker')
-o = myPlotOptions('mar','x');
-
-% Unknown name raises an error
-o = myPlotOptions('Foo',10);  % error: Unknown parameter name "Foo".
-
-
-% For Reber
-if 1==0
-    figNum = 10004;
-    fcn_plotRoad_plotLL([],[],(figNum));
-    set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
-    fileNameLaneBoundaries = fullfile(pwd,'Data','laneBoundaries_ReberParkingLot.mat');
-	traceVariableName = 'boundariesReber';
+% Show the map
+figHandle = figure(figNum); clf(figHandle);
+fcn_plotRoad_plotLL([],[],figNum);
+if ~isempty(mapCenter)
+	set(findobj(figHandle,'Type','geoaxes'),'MapCenter',mapCenter,'ZoomLevel',zoomLevel);
 end
 
-% TO DO 
-% - add pictures of each type of marking!
-% - make sure our lane marking list is complete (USA, EU, etc.)
+% Click the points. MATLAB waits here until Enter is pressed in the figure.
+fprintf(1,'Tracing: %s. Click points on the map; press Enter in the figure to finish.\n',traceVariableName);
+tracedPoints = fcn_GetUserInputPath_getUserInputPath((priorPoints),(figNum));
 
-% For Test Track
-if 1==1
-    figNum = 10005;
-    fcn_plotRoad_plotLL([],[],(figNum));
-    % set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
+% Save into a new file, next to the earlier one
+newData = struct;
+newData.(traceVariableName) = tracedPoints;
+[traceFolder, traceName] = fileparts(traceFile);
+newTraceFile = fullfile(traceFolder, sprintf('%s_%s.mat',traceName,char(datetime('now','Format','yyyy_MM_dd_HHmmss'))));
+save(newTraceFile,'-struct','newData');
+fprintf(1,'Saved the new trace in: %s\n',newTraceFile);
 
-    dataDir = fullfile(pwd,'Data');
-    if ~exist(dataDir,'dir'), mkdir(dataDir); end
+%% Demo case 3: pictures of each kind of lane marking
+titleString = sprintf('Demo case 3: pictures of each kind of lane marking');
+fprintf(1,'Figures 10006 to 10019: %s\n', titleString);
 
-    % Trace marks saved in files. To modify just uncomment the line and run
-    % the section code
-    items = { 
-        %'pavementBoundaries_LTITestTrack.mat'              'pavementBoundaries'
-        %'laneMarkings_doubleYellow_position_LTITestTrack.mat'       'laneMarkings_doubleYellow_position'
-        %'laneMarkings_doubleYellow_marking_LTITestTrack.mat'      'laneMarkings_doubleYellow_marking'
-        %'laneMarkings_singleYellowDashed_LTITestTrack.mat' 'laneMarkings_singleYellowDashed'
-        %'laneMarkings_singleWhite_LTITestTrack.mat'        'laneMarkings_singleWhite'
-        %'parkingSpots_LTITestTrack.mat'                    'parkingSpots'
-        %'stopLines_LTITestTrack.mat'                       'stopLines'
-        %'obstacles_LTITestTrack.mat'                       'obstacles'
-        %'bridge_LTITestTrack.mat'                       'bridge'
-        
-    };
+markingNames = {
+	'solidSingleYellowLaneMarkings'
+	'solidDoubleYellowLaneMarkings'
+	'dashedSingleYellowLaneMarkings'
+	'dashedDoubleYellowLaneMarkings'
+	'solidDashedDoubleYellowLaneMarkings'
+	'solidSingleWhiteLaneMarkings'
+	'solidDoubleWhiteLaneMarkings'
+	'dashedSingleWhiteLaneMarkings'
+	'shortDashedWhiteLaneMarkings'
+	'dottedDashedWhiteLaneMarkings'
+	'dashedDoubleWhiteLaneMarkings'
+	'solidDashedDoubleWhiteLaneMarkings'
+	'stopLineWhiteLaneMarkings'
+	'crosswalkWhiteLaneMarkings'
+	};
 
-    for k = 1:size(items,1)
-        fileNameLaneBoundaries = fullfile(dataDir, items{k,1});
-        traceVariableName      = items{k,2};
-
-        fprintf('\n--- Tracinng: %s ---\n', traceVariableName);
-        fprintf('File: %s\n', fileNameLaneBoundaries);
-
-        priorBoundaries = [];
-        if exist(fileNameLaneBoundaries,'file')
-            S = load(fileNameLaneBoundaries);
-            if isfield(S, traceVariableName)
-                priorBoundaries = S.(traceVariableName);
-            end
-        end
-
-        boundariesByHand = fcn_GetUserInputPath_getUserInputPath(priorBoundaries, figNum);
-
-        out = struct();
-        out.(traceVariableName) = boundariesByHand;
-        save(fileNameLaneBoundaries, '-struct', 'out');
-    end
+for ith_marking = 1:length(markingNames)
+	figHandle = figure(10005+ith_marking); clf(figHandle);
+	axesHandle = axes(figHandle);
+	markingPicture = imread(fullfile(pwd,'Images',[markingNames{ith_marking} '.png']));
+	imshow(markingPicture,'Parent',axesHandle);
+	title(axesHandle,markingNames{ith_marking},'Interpreter','none');
 end
-
-	% % Yellow
-	% traceVariableName = 'solidSingleYellowLaneMarkings';
-    figNumImg = 10006;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidSingleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidSingleYellowLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'solidDoubleYellowLaneMarkings';
-    figNumImg = 10007;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDoubleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDoubleYellowLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedSingleYellowLaneMarkings';
-    figNumImg = 10008;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedSingleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedSingleYellowLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedDoubleYellowLaneMarkings';
-    figNumImg = 10009;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedDoubleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedDoubleYellowLaneMarkings','Interpreter','none');
-    
-	% traceVariableName = 'solidDashedDoubleYellowLaneMarkings';
-    figNumImg = 10010;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDashedDoubleYellowLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDashedDoubleYellowLaneMarkings','Interpreter','none');
-
-	 
-	% % White
-	% traceVariableName = 'solidSingleWhiteLaneMarkings';
-    figNumImg = 10011;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidSingleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidSingleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'solidDoubleWhiteLaneMarkings';
-    figNumImg = 10012;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDoubleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDoubleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedSingleWhiteLaneMarkings';
-    figNumImg = 10013;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedSingleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedSingleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'shortDashedWhiteLaneMarkings';
-    figNumImg = 10014;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','shortDashedWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('shortDashedWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dottedDashedWhiteLaneMarkings';
-    figNumImg = 10015;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dottedDashedWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dottedDashedWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'dashedDoubleWhiteLaneMarkings';
-    figNumImg = 10016;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','dashedDoubleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('dashedDoubleWhiteLaneMarkings','Interpreter','none');
-
-    % traceVariableName = 'solidDashedDoubleWhiteLaneMarkings';
-    figNumImg = 10017;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','solidDashedDoubleWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('solidDashedDoubleWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'stopLineWhiteLaneMarkings';
-    figNumImg = 10018;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','stopLineWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('stopLineWhiteLaneMarkings','Interpreter','none');
-
-	% traceVariableName = 'crosswalkWhiteLaneMarkings';
-    figNumImg = 10019;
-    figure(figNumImg);                
-
-    I = imread(fullfile(pwd,'Images','crosswalkWhiteLaneMarkings.png'));
-    imshow(I); axis image off
-    title('crosswalkWhiteLaneMarkings','Interpreter','none');
-
-
-% For I-99
-if 1==0
-    figNum = 10006;
-    fcn_plotRoad_plotLL([],[],(figNum));
-    set(gca,'MapCenter',[40.820145752792733 -77.894216100492017],'ZoomLevel',19.25);
-    fileNameLaneBoundaries = fullfile(pwd,'Data','laneBoundaries_Interstate99Toftrees.mat');
-end
-
-
-
-if exist(fileNameLaneBoundaries,'file')
-	load(fileNameLaneBoundaries,traceVariableName);
-	eval(sprintf('priorBoundaries = %s;',traceVariableName));
-else
-	priorBoundaries = [];
-end
-
-
-
-boundariesByHand = fcn_GetUserInputPath_getUserInputPath((priorBoundaries),(figNum));
-eval(sprintf('%s = boundariesByHand;',traceVariableName));
-save(fileNameLaneBoundaries,traceVariableName);
 
 %% Functions follow
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

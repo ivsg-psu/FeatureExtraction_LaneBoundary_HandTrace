@@ -22,14 +22,14 @@ Search for this, and you will find!
 </pre>
 
   <p align="center">
-    The purpose of FeatureExtraction_LaneBoundary_HandTrace is to manually trace and extract lane boundary geometries from a reference map or test track environment in order to generate structured lane marking data for simulation, visualization, and validation purposes. (I think)
+    The purpose of FeatureExtraction_LaneBoundary_HandTrace is to manually trace and extract lane boundary geometries from a reference map or test track environment in order to generate structured lane marking data for simulation, visualization, and validation purposes.
     <br />
     <!-- a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation"><strong>Explore the docs »</strong></a>
     <br />
     <br />
-    <a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation/tree/main/Documents">View Demo</a>
-    <a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation/issues">Report Bug</a>
-    <a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation/issues">Request Feature</a -->
+    <a href="https://github.com/ivsg-psu/FeatureExtraction_LaneBoundary_HandTrace/tree/main/Documents">View Demo</a>
+    <a href="https://github.com/ivsg-psu/FeatureExtraction_LaneBoundary_HandTrace/issues">Report Bug</a>
+    <a href="https://github.com/ivsg-psu/FeatureExtraction_LaneBoundary_HandTrace/issues">Request Feature</a>
   </p>
 </p>
 
@@ -81,15 +81,13 @@ Search for this, and you will find!
       <ul>
         <li><a href="#basic-support-functions">Basic Support Functions</li>
         <ul>
-          <li><a href="#fcn_handtrace_template">fcn_HandTrace_TEMPLATE - gives indices of each lap meeting the zone definition</li>
+          <li><a href="#fcn_handtrace_createmenusfromfile">fcn_HandTrace_createMenusFromFile - makes the menus used to trace, save and load each kind of road feature</li>
         </ul>
       </ul>
     <li><a href="#usage">Usage</a></li>
      <ul>
      <li><a href="#general-usage">General Usage</li>
-     <li><a href="#examples">Examples</li>
-     <li><a href="#definition-of-endpoints">Definition of Endpoints</li>
-     </ul>
+     <li><a href="#examples">Examples</li>     </ul>
     <li><a href="#license">License</a></li>
     <li><a href="#contact">Contact</a></li>
   </ol>
@@ -102,16 +100,13 @@ Search for this, and you will find!
 
 <!--[![Product Name Screen Shot][product-screenshot]](https://example.com)-->
 
-The most common location of our testing is the Larson Test Track, and we regularly use “laps around the track” as replicates, hence the name of the library. And when not on the test track and on public roads, data often needs to be segmented from one keypoint to another. For example, it is a common task to seek a subset of path data that resides only from one intersection to the next. While one could segment this data during data collection by simply stopping the vehicle recordings at each segment, it is impractical and dangerous to stop data collection at each and every possible intersection or feature point. Rather, vehicle or robot data is often collected by repeated driving of an area over/over without stopping. So, the final data set may contain many replicates of the area of interest.
-
-This "Laps" code assists in breaking recorded path data into paths by defining specific start and end locations, for example from intersection "A" to stop sign "B". Specifically, the purpose of this code is to break data into "laps", e.g. segments of data that are defined by a clear start condition and end condition. The code finds when a given path meets the "start" condition, then meets the "end" condition, and returns every portion of the path that is inside both conditions. There are many advanced features as well including the ability to define excursion points, the number of points that must be within a condition for it to activate, and the ability to extract the portions of the paths before and after each lap, in addition to the data for each lap.
+This code lets a person trace lane markings on a satellite map very quickly, by clicking points on the map in MATLAB. Other road features can be traced the same way: parking spaces, regions, barriers, signs, zones and more. The traces can be saved, loaded again later, and corrected. So far, the Penn State test track and the Reber parking lot have been traced; those traces are in the Data folder.
 
 * Inputs:
-  * either a "traversals" type, as explained in the Path library, or a path of XY points in N x 2 format
-  * the start, end, and optional excursions can be entered as either a line segment or a point and radius.  
+  * a list of the features to trace, one per line, which becomes the menus of the map figure
+  * the points clicked on the map
 * Outputs
-  * Separate arrays of XY points, or of indices for the lap, with one array for each lap
-  * The function also can return the points that were not used for laps, e.g. the points before the first start and after the last end
+  * MAT files in the Data folder. Each trace is an N x 2 array of points, latitude then longitude, in degrees; a row of NaN values separates one line from the next
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -129,10 +124,11 @@ To get a local copy up and running follow these simple steps.
 2. Clone the repo
 
    ```sh
-   git clone https://github.com/ivsg-psu/featureextraction_laneboundary_handtrace   ```
+   git clone https://github.com/ivsg-psu/featureextraction_laneboundary_handtrace
+   ```
 
-3. Run the main code in the root of the folder (script_demo_Laps.m), this will download the required utilities for this code, unzip the zip files into a Utilities folder (.\Utilities), and update the MATLAB path to include the Utility locations. This install process will only occur the first time. Note: to force the install to occur again, delete the Utilities directory and clear all global variables in MATLAB (type: "clear global *").
-4. Confirm it works! Run script_demo_Laps. If the code works, the script should run without errors. This script produces numerous example images such as those in this README file.
+3. Run the main code in the root of the folder (script_demo_HandTrace.m), this will download the required utilities for this code, unzip the zip files into a Utilities folder (.\Utilities), and update the MATLAB path to include the Utility locations. This install process will only occur the first time. Note: to force the install to occur again, delete the Utilities directory and clear all global variables in MATLAB (type: "clear global *").
+4. Confirm it works! Run script_demo_HandTrace. If the code works, the script should run without errors. It opens a map with tracing menus, then a second map that waits for points: click some, then press Enter in the figure to finish. At the end it shows the pictures of lane marks in this README file.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -144,7 +140,10 @@ To get a local copy up and running follow these simple steps.
 The following are the top level directories within the repository:
 <ul>
  <li>/Documents folder: Descriptions of the functionality and usage of the various MATLAB functions and scripts in the repository.</li>
- <li>/Functions folder: The majority of the code for the point and patch association functionalities are implemented in this directory. All functions as well as test scripts are provided.</li>
+ <li>/Data folder: The traces, such as those of the test track (LTITestTrack) and the Reber parking lot (Reber), and lists of features to trace.</li>
+ <li>/DEPRECATED folder: Retired code, kept for reference. It is not on the MATLAB path.</li>
+ <li>/Functions folder: The majority of the code for tracing is implemented in this directory. All functions as well as test scripts are provided.</li>
+ <li>/Images folder: The pictures of lane marks shown below.</li>
  <li>/Utilities folder: Dependencies that are utilized but not implemented in this repository are placed in the Utilities directory. These can be single files but are most often folders containing other cloned repositories.</li>
 </ul>
 
@@ -156,11 +155,13 @@ The following are the top level directories within the repository:
 
 * [Errata_Tutorials_DebugTools](https://github.com/ivsg-psu/Errata_Tutorials_DebugTools) - The DebugTools repo is used for the initial automated folder setup, and for input checking and general debugging calls within subfunctions. The repo can be found at: <https://github.com/ivsg-psu/Errata_Tutorials_DebugTools>
 
-* [PathPlanning_PathTools_PathClassLibrary](https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary) - the PathClassLibrary contains tools used to find intersections of the data with particular line segments, which is used to find start/end/excursion locations in the functions. The repo can be found at: <https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary>
+* [PathPlanning_PathTools_GetUserInputPath](https://github.com/ivsg-psu/PathPlanning_PathTools_GetUserInputPath) - the GetUserInputPath library collects the points that the user clicks, and draws the traces. The repo can be found at: <https://github.com/ivsg-psu/PathPlanning_PathTools_GetUserInputPath>
 
-    Each should be installed in a folder called "Utilities" under the root folder, namely ./Utilities/DebugTools/ , ./Utilities/PathClassLibrary/ . If you wish to put these codes in different directories, the main call stack in script_demo_(reponame) can be easily modified with strings specifying the different location, but the user will have to make these edits directly.
+* [FieldDataCollection_VisualizingFieldData_PlotRoad](https://github.com/ivsg-psu/FieldDataCollection_VisualizingFieldData_PlotRoad) - the PlotRoad library draws the satellite map. The repo can be found at: <https://github.com/ivsg-psu/FieldDataCollection_VisualizingFieldData_PlotRoad>
 
-    For ease of getting started, the zip files of the directories used - without the .git repo information, to keep them small - are included in this repo.
+* [PathPlanning_PathTools_PathClassLibrary](https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary) - the PathClassLibrary contains tools for working with paths. The repo can be found at: <https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary>
+
+    The main script, script_demo_HandTrace, installs each of these in a folder called "Utilities" under the root folder. If you wish to put these codes in different directories, the list of dependencies in script_demo_HandTrace can be modified, but the user will have to make these edits directly.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -351,15 +352,17 @@ White transverse or zebra markings indicating a designated pedestrian crossing a
 
 ### Basic Support Functions
 
-#### fcn_HandTrace_TEMPLATE
+#### fcn_HandTrace_createMenusFromFile
 
-fcn_HandTrace_TEMPLATE gives indices of each lap meeting the zone definition.
+fcn_HandTrace_createMenusFromFile adds menus to a map figure, one for each feature in a text file. Each line of the file has five parts, separated by commas: the name, the color, the size, whether it is required, and the drawing type. Underscores in the name make submenus. For example:
 
-<pre align="center">
-  <img src=".\Images\fcn_Laps_plotLapsXY.png" alt="fcn_Laps_plotLapsXY picture" width="400" height="300">
-  <figcaption>Fig.1 - The function fcn_Laps_plotLapsXY plots the lap outputs.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
+```sh
+Stripes_Painted_WhiteSingleSolid, 0.7*[1 1 1], 5, notRequired, path
+```
+
+The drawing types are: path, points, patch, aabb (a box), directedPath, directedPathTwoWay and oneSidedSegment.
+
+In the figure, choose a menu and "Show Category", then an entry and "Edit", to click its points on the map. In the "Data" menu, "Save Data" keeps all the traces in one file, and "Load Data" brings them back.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -395,10 +398,10 @@ for any function to view function details.
 
 ### Examples
 
-1. Run the main script to set up the workspace and demonstrate main outputs, including the figures included here:
+1. Run the main script to set up the workspace and demonstrate main outputs, including the pictures of lane marks included here:
 
    ```sh
-   script_demo_Laps
+   script_demo_HandTrace
    ```
 
     This exercises the main function of this code.
@@ -431,7 +434,7 @@ This code is still in development (alpha testing)
 
 Sean Brennan - [sbrennan@psu.edu](sbrennan@psu.edu)
 
-Project Link: [hhttps://github.com/ivsg-psu/FeatureExtraction_DataClean_BreakDataIntoLaps](https://github.com/ivsg-psu/FeatureExtraction_DataClean_BreakDataIntoLaps)
+Project Link: [https://github.com/ivsg-psu/FeatureExtraction_LaneBoundary_HandTrace](https://github.com/ivsg-psu/FeatureExtraction_LaneBoundary_HandTrace)
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 

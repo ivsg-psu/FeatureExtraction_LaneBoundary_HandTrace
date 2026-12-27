@@ -18,6 +18,12 @@
 % - In script_test_fcn_HandTrace_createMenusFromFile
 %   % * Added complex test cases that match real usage
 %   % * Added simple test cases that match real usage
+%
+% 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - In script_test_fcn_HandTrace_createMenusFromFile
+%   % * Fixed the first demo case, whose lines lacked the five parts now needed
+%   % * Added test case 20001: save then load, at every menu level
+%   % * Added test case 20002: edit, show, save and load every drawing type
 
 
 % TO-DO:
@@ -57,20 +63,27 @@ figure(figNum); clf;
 
 
 % Create a temporary file with menu definitions
+% Each line: menu name, color, size, required or notRequired, drawing type
 txt = [
-    "Signs_Green_Go"
-	"Waypoints"
-    "Segments"
-    "Paints_Red"
-	"Paints"
+    "Signs_Green_Go, [0 1 0], 5, notRequired, oneSidedSegment"
+	"Waypoints, [0 0 1], 20, notRequired, points"
+    "Segments, 0.5*[1 1 1], 5, notRequired, path"
+    "Paints_Red, [1 0 0], 5, notRequired, path"
 ];
 
 fname = "menu_def.txt";
 writelines(txt, fname);
 
-% Create a figure and build menus from the file
+% Create a map figure and build menus from the file
 figHandle = figure('Name', 'Menu Example');
+fcn_plotRoad_plotLL([],[],(figHandle));
 fcn_HandTrace_createMenusFromFile(fname, figHandle);
+
+% Check that the menus exist, at all three levels
+menuStruct = get(figHandle,'UserData');
+assert(isstruct(menuStruct.Signs.Green.Go));
+assert(strcmp(menuStruct.Waypoints.selfDrawingType,'points'));
+assert(~isempty(findall(figHandle,'Type','uimenu','Text','Load Data')));
 
 % Clean up (optional)
 delete(fname)
@@ -550,11 +563,119 @@ delete(fname)
 close all;
 fprintf(1,'Figure: 2XXXXXX: TEST mode cases\n');
 
-%% TEST case: This one returns nothing since there is no portion of the path in criteria
+% These cases press the menu items from code. The windows that would wait for
+% a person (file choosers, questions, map clicks) are replaced by small
+% stand-in functions in a temporary folder, for automatic testing only. No
+% map pictures are downloaded, and nothing is saved in the repo.
+
+%% TEST case: saving then loading brings back the points of every menu level
 figNum = 20001;
-titleString = sprintf('TEST case: This one returns nothing since there is no portion of the path in criteria');
+titleString = sprintf('TEST case: saving then loading brings back the points of every menu level');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
-figure(figNum); clf;
+
+[standInFolder, cleanupStandIns] = fcn_INTERNAL_makeStandIns;
+menuLines = [
+	"Waypoints, [1 0 0], 5, notRequired, path"
+	"Stripes_Implied, [0 1 0], 5, notRequired, path"
+	"Stripes_Painted_White, [0 0 1], 5, notRequired, path"
+	"Stripes_Painted_Yellow, [1 1 0], 5, notRequired, path"
+	];
+figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+
+% Put different points into one entry of each level, and leave Yellow empty
+pointsTop    = [40.7930 -77.8640; 40.7931 -77.8641];
+pointsSecond = [40.7932 -77.8642; 40.7933 -77.8643; 40.7934 -77.8644];
+pointsThird  = [40.7935 -77.8645; nan nan; 40.7936 -77.8646; 40.7937 -77.8647];
+menuStruct = get(figHandle,'UserData');
+menuStruct.Waypoints.selfData             = pointsTop;
+menuStruct.Stripes.Implied.selfData       = pointsSecond;
+menuStruct.Stripes.Painted.White.selfData = pointsThird;
+menuStruct.Stripes.selfIsVisible               = true;
+menuStruct.Stripes.Painted.selfIsVisible       = true;
+menuStruct.Stripes.Painted.White.selfIsVisible = true;
+set(figHandle,'UserData',menuStruct);
+
+fcn_INTERNAL_pressMenu(figHandle,'Save Data');
+savedFiles = dir(fullfile(standInFolder,'*.mat'));
+assert(isscalar(savedFiles));
+
+% Load into a second figure, so nothing can be left over from the first
+close(figHandle);
+figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+fcn_INTERNAL_pressMenu(figHandle,'Load Data');
+loadedStruct = get(figHandle,'UserData');
+
+% Check variable values
+assert(isequaln(loadedStruct.Stripes.Implied.selfData, pointsSecond));
+assert(isequaln(loadedStruct.Stripes.Painted.White.selfData, pointsThird));
+assert(isequaln(loadedStruct.Waypoints.selfData, pointsTop));
+assert(isequaln(loadedStruct.Stripes.Painted.Yellow.selfData, [nan nan]));
+
+% Check that the third-level points are also drawn, and visible
+plotHandle = loadedStruct.Stripes.Painted.White.selfDataHandleToDataPlot;
+assert(isequaln([plotHandle.LatitudeData(:) plotHandle.LongitudeData(:)], pointsThird));
+assert(strcmp(plotHandle.Visible,'on'));
+
+% Saving the loaded session again must keep everything
+delete(fullfile(standInFolder,'*.mat'));
+fcn_INTERNAL_pressMenu(figHandle,'Save Data');
+savedFiles = dir(fullfile(standInFolder,'*.mat'));
+secondSave = load(fullfile(savedFiles(1).folder,savedFiles(1).name),'menuStruct');
+assert(isequaln(secondSave.menuStruct.Stripes.Painted.White.selfData, pointsThird));
+assert(isequaln(secondSave.menuStruct.Waypoints.selfData, pointsTop));
+close(figHandle);
+clear cleanupStandIns
+
+%% TEST case: every drawing type can be edited, hidden, shown, saved and loaded
+figNum = 20002;
+titleString = sprintf('TEST case: every drawing type can be edited, hidden, shown, saved and loaded');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+drawingTypes = {'path','points','patch','aabb','directedPath','directedPathTwoWay','oneSidedSegment'};
+fourPoints = [40.7930 -77.8640; 40.7932 -77.8640; 40.7932 -77.8643; 40.7930 -77.8643];
+
+for ith_type = 1:length(drawingTypes)
+	thisType = drawingTypes{ith_type};
+	fprintf(1,'\tDrawing type: %s\n',thisType);
+
+	[standInFolder, cleanupStandIns] = fcn_INTERNAL_makeStandIns;
+	menuLines = [
+		"Things, [1 0 0], 5, notRequired, path"
+		sprintf("Things_Entry, [0 0 1], 4, notRequired, %s",thisType)
+		];
+	figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+
+	% The stand-in for the map clicks returns these points
+	clickedPoints = fourPoints;
+	if any(strcmp(thisType,{'aabb','oneSidedSegment'}))
+		clickedPoints = fourPoints([1 3],:);
+	end
+	setappdata(groot,'HandTraceTestClickedPoints',clickedPoints);
+
+	% Edit twice: the first edit creates the drawing, the second reuses it
+	fcn_INTERNAL_pressMenu(figHandle,'Edit');
+	fcn_INTERNAL_pressMenu(figHandle,'Edit');
+	editedStruct = get(figHandle,'UserData');
+	assert(isequaln(editedStruct.Things.Entry.selfData, clickedPoints));
+	assert(strcmp(editedStruct.Things.Entry.selfDrawingType, thisType));
+
+	% Show and hide the whole category
+	fcn_INTERNAL_pressMenu(figHandle,'Show Category');
+	fcn_INTERNAL_pressMenu(figHandle,'Hide Category');
+	fcn_INTERNAL_pressMenu(figHandle,'Show Category');
+
+	% Save, then load into a new figure
+	fcn_INTERNAL_pressMenu(figHandle,'Save Data');
+	close(figHandle);
+	figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+	fcn_INTERNAL_pressMenu(figHandle,'Load Data');
+	loadedStruct = get(figHandle,'UserData');
+	assert(isequaln(loadedStruct.Things.Entry.selfData, clickedPoints));
+	assert(strcmp(loadedStruct.Things.Entry.selfDrawingType, thisType));
+
+	close(figHandle);
+	clear cleanupStandIns
+end
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -779,3 +900,76 @@ end
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%§
+
+%% fcn_INTERNAL_makeStandIns
+function [standInFolder, cleanupObject] = fcn_INTERNAL_makeStandIns
+% Makes a temporary folder of functions that answer for a person, and puts it
+% at the front of the path. When cleanupObject is cleared, the path, the map
+% setting and the folder go back to how they were.
+standInFolder = tempname;
+mkdir(standInFolder);
+oldPath = path;
+oldBasemap = get(groot,'defaultGeoaxesBasemap');
+
+% Answers to the questions and file choosers of Save Data and Load Data
+fcn_INTERNAL_writeStandIn(standInFolder,'menu',       'function choice = menu(varargin)', 'choice = 1;');
+fcn_INTERNAL_writeStandIn(standInFolder,'uiconfirm',  'function choice = uiconfirm(varargin)', 'choice = ''Yes'';');
+fcn_INTERNAL_writeStandIn(standInFolder,'uiputfile',  'function [file, path] = uiputfile(defaultFull, varargin)', ...
+	'[~,name,ext] = fileparts(defaultFull); file = [name ext]; path = fileparts(mfilename(''fullpath''));');
+fcn_INTERNAL_writeStandIn(standInFolder,'uigetfile',  'function [file, path] = uigetfile(varargin)', ...
+	'path = fileparts(mfilename(''fullpath'')); listing = dir(fullfile(path,''*.mat'')); file = listing(1).name;');
+
+% The map clicks: same input check as the library, then the prepared points
+fcn_INTERNAL_writeStandIn(standInFolder,'fcn_GetUserInputPath_getUserInputPath', ...
+	'function points = fcn_GetUserInputPath_getUserInputPath(~, ~, inputType)', ...
+	['assert(any(strcmpi(inputType,{''path'',''points'',''patch'',''aabb'',''directedpath'',''onesidedsegment''})),' ...
+	'''Drawing type %s is not accepted by GetUserInputPath'',inputType); ' ...
+	'points = getappdata(groot,''HandTraceTestClickedPoints'');']);
+
+% No map pictures from the internet
+fcn_INTERNAL_writeStandIn(standInFolder,'geobasemap', 'function geobasemap(varargin)', '');
+set(groot,'defaultGeoaxesBasemap','none');
+
+addpath(standInFolder,'-begin');
+rehash path
+cleanupObject = onCleanup(@() fcn_INTERNAL_removeStandIns(standInFolder, oldPath, oldBasemap));
+end % Ends fcn_INTERNAL_makeStandIns
+
+%% fcn_INTERNAL_writeStandIn
+function fcn_INTERNAL_writeStandIn(folder, functionName, firstLine, bodyLine)
+writelines([string(firstLine); string(bodyLine); "end"], fullfile(folder,[functionName '.m']));
+end % Ends fcn_INTERNAL_writeStandIn
+
+%% fcn_INTERNAL_removeStandIns
+function fcn_INTERNAL_removeStandIns(standInFolder, oldPath, oldBasemap)
+path(oldPath);
+set(groot,'defaultGeoaxesBasemap',oldBasemap);
+if isappdata(groot,'HandTraceTestClickedPoints')
+	rmappdata(groot,'HandTraceTestClickedPoints');
+end
+if isfolder(standInFolder)
+	rmdir(standInFolder,'s');
+end
+end % Ends fcn_INTERNAL_removeStandIns
+
+%% fcn_INTERNAL_makeMenuFigure
+function figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, folder)
+% Makes a map figure with the given menu lines
+menuFile = fullfile(folder,'menu_def.txt');
+writelines(menuLines, menuFile);
+figHandle = figure(figNum); clf(figHandle);
+fcn_plotRoad_plotLL([],[],figHandle);
+fcn_HandTrace_createMenusFromFile(menuFile, figHandle);
+set(groot,'CurrentFigure',figHandle);
+end % Ends fcn_INTERNAL_makeMenuFigure
+
+%% fcn_INTERNAL_pressMenu
+function fcn_INTERNAL_pressMenu(figHandle, menuText)
+% Does what clicking the first menu item with this text does
+set(groot,'CurrentFigure',figHandle);
+menuHandle = findall(figHandle,'Type','uimenu','Text',menuText);
+assert(~isempty(menuHandle),'No menu item named: %s',menuText);
+menuHandle = menuHandle(1);
+callback = menuHandle.MenuSelectedFcn;
+callback(menuHandle,[]);
+end % Ends fcn_INTERNAL_pressMenu
