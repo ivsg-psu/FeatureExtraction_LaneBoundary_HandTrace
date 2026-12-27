@@ -1,43 +1,30 @@
 # README_DATA.md
-Last update:  2022-07-08 by S. Brennan
+Last update:  2026-12-27 by S. Brennan (drafted with Claude)
 
-This readme is based on the IVSG README template in the repository: Errata_Tutorials_ReadmeTemplate. The goal of a readme is to guide users by providing information on how to get started, installations, Help and other information about your project. In IVSG, we typically edit markdown files (such as README.md) in Visual Code Studio (vscode) because it allows preview of the markdown. To see the preview in vscode, you can right-click on the editor Tab and select Open Preview (Ctrl+Shift+V) or use the Command Palette (Ctrl+Shift+P) to run the Markdown: Open Preview to the Side command (Ctrl+K V). In general, opening the preview to the side is easier to edit (Ctrl+K V).
+IVSG template: README_DATA v1.0 (2026-11-29)
 
 ## Description
 
-Explain what data exists in this area. Your description should explain concisely - in one paragraph - the reasons for the data: what does it contain? why was it saved? who created it? Which codes or methods created the data? when? how is it typically used? when was it last updated? what are the major releases of the data? 
+This folder holds traces: lines and areas that a person clicked, point by point, on a satellite map with this repo's code, in 2026. It also holds the list of road features that can be traced. All points are rows of latitude, then longitude, in degrees; a row of NaN values separates one line from the next.
 
-For lengthy explanations, use the wiki feature and link to it here at the bottom of the description.
+| File or folder | What it holds |
+|---|---|
+| `LTITestTrack/` | The Penn State test track, one file per kind of line, one variable per file, named like the start of the file |
+| `Reber/` | The Reber parking lot at Penn State: lane boundaries, a centerline to drive, parking spaces |
+| `40.79...N_77.86...W_..._20.000.mat` | Sessions saved with "Save Data" of the tracing menus: one variable, `menuStruct`. The name gives the map window: south, west, north, east, zoom level |
+| `MenuCategories.txt` | The list of road features that become menus; its first lines explain the format |
+| `AABBs_LocalRegion1.jpg`, `AABBs_LocalRegion2.jpg` | Pictures shown by the menu item "Show Examples" of the entry with that name |
+| `answersSoFar_HandTrace_demo.mat` | Which demos were shown on this computer; made by the demo menu, not in git |
+
+Files that end in `_OLD` are earlier traces. For the single white line, the dashed yellow line and the parking spots of the test track they are the only ones. `laneMarkings_doubleYellow_position_LTITestTrack_OLD.mat` holds no points.
 
 ---
 
 ## Getting Started
 
-* Which file should someone start with to see how the data is used?
+* To see the traces on a map: run `script_demo_HandTrace`, then demo 2 of its menu (`script_demo_HandTrace_savedTraces`).
+* To make a new one: `script_demo_HandTrace_traceLines` or `script_demo_HandTrace_traceOnMap`.
 
 ### Dependencies
 
-* Codes which use this data?
-* Other data that must be installed?
-* Other codes that are needed to use the data?
-
-### Installing
-
-* The install instructios area should note:
-
-1. what type and version of software is needed? (MATLAB 2021a, ROS Kinetic, Ubuntu 20.04LTS, Windows 11?)
-2. what file to read first?
-3. what code to execute first?
-4. how does one know that the installation worked after unning the code?
-
-* Hopefully, this information is on the main README.md for your code repo.
-
-### Executing program
-* This area should explain how to run the code to see and confirm the data's integrity.
-
----
-## Help
-
-### Documentation
-
-- Tell the user where in the documentation to find information on how to use the data.
+* None to load the files: they are plain MATLAB arrays. The saved sessions also hold menu items, so MATLAB may take a few seconds to load one.

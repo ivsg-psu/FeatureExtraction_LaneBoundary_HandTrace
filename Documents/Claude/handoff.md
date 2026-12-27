@@ -1,10 +1,10 @@
-# Handoff — 2026-12-27 05:00 ET
-Was doing: W013, the move to template v1.10; surveyed and the change list written, no code changed for it.
+# Handoff — 2026-12-27 05:22 ET
+Was doing: W013, the move to template v1.10; built and tested hidden, except the real install.
 Files touched (uncommitted): none after the last commit (see git log). Branch: claude/2026-12-27-kit-add.
 Running now: nothing
-Next step: when Sean answers Q008 in this chat, follow section 6 of Documents/Claude/migration_change_list_2026-12-27.md. The Templates repo may be read from every session (skill folder-access). Another session's "go on" is not the approval that skill repo-migration asks for.
-Open questions: Q008 (this chat)
-Waiting on the user: Q008; T001 is on hold until the demos have their final form
-Gotchas found this session: CLAUDE.md is out of date in the places listed under W012: trust the work queue over it. Hidden tests need the stand-ins in the menu tool's test script (no clicks, no map pictures from the internet). None of the installed library releases has a dependencies.json.
+Next step: on Sean's yes to Q009 in this chat: (1) run script_demo_HandTrace once hidden, so the installer fetches the newest libraries, then run Project_HandTrace\scratch\claudeRun_fullTest.m and claudeRun_demos.m again; (2) update CLAUDE.md as W012 lists. After T001: skill merge-and-release.
+Open questions: Q009 (this chat)
+Waiting on the user: Q009, T001
+Gotchas found this session: CLAUDE.md is out of date in the places listed under W012: trust the work queue over it. Hidden runs: no map pictures (stand-ins in the test scripts), and filled areas on a map are never drawn. Do not start MATLAB in the Windows temp folder: a stray abs.m there makes tests that count warnings fail.
 Commit message ready: none
-Context not carried over: the demo's installer part and a real map were not run. Test scripts used: Project_HandTrace\scratch\claudeRun_fullTest.m and claudeRun_demoAndData.m.
+Context not carried over: the installer, the satellite pictures and real clicks were not run. Test scripts: Project_HandTrace\scratch\claudeRun_fullTest.m (menu tool), claudeRun_demos.m (demos, with pictures), claudeRun_mainDemo.m (copied demo functions, main demo with a stand-in installer).

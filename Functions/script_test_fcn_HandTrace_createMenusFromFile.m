@@ -4,6 +4,8 @@
 %
 % This script was written on 2026_05_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
 %
@@ -26,6 +28,10 @@
 %   % * Added test case 20002: edit, show, save and load every drawing type
 %   % * Moved the list of road features to Data/MenuCategories.txt
 %   % * Added test case 20003: that list has no faulty or repeated line
+%   % * Added test case 20004: the menus use their own figure
+%   % * Added test case 20005: wrong inputs
+%   % * Moved to the test script template v1.2; took out commented-out code
+%   %   % left from the Laps library
 
 
 % TO-DO:
@@ -53,7 +59,7 @@ close all
 % Figures start with 1
 
 close all;
-fprintf(1,'Figure: 1XXXXXX: DEMO cases - all are interactive so commented out\n');
+fprintf(1,'Figure: 1XXXXXX: DEMO cases\n');
 
 
 
@@ -91,7 +97,7 @@ assert(~isempty(findall(figHandle,'Type','uimenu','Text','Load Data')));
 delete(fname)
 
 
-%% DEMO case: basic example
+%% DEMO case: two boxes that mark the area being traced
 figNum = 10002;
 titleString = sprintf('DEMO case: example for Hand Trace');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
@@ -113,7 +119,7 @@ writelines(txt, fname);
 % Create a figure and build menus from the file
 figHandle = figure('Name', 'Menu Example');
 fcn_plotRoad_plotLL([],[],(figHandle));
-set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
+set(findobj(figHandle,'Type','geoaxes'),'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
 	
 fcn_HandTrace_createMenusFromFile(fname, figHandle);
 
@@ -132,7 +138,7 @@ fname = fullfile(fileparts(which('fcn_HandTrace_createMenusFromFile')),'..','Dat
 % Create a figure and build menus from the file
 figHandle = figure('Name', 'Menu Example');
 fcn_plotRoad_plotLL([],[],(figHandle));
-set(gca,'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
+set(findobj(figHandle,'Type','geoaxes'),'MapCenter',[40.793695059681355 -77.864213807810174],'ZoomLevel',20);
 	
 fcn_HandTrace_createMenusFromFile(fname, figHandle);
 
@@ -304,6 +310,74 @@ intersectionLine = menuLines(menuNames=="Regions_Paved_Intersection");
 assert(isscalar(intersectionLine));
 assert(endsWith(intersectionLine,'patch'));
 
+%% TEST case: the menus work on their own figure, even when another is current
+% MATLAB can make another figure current at any time, for example when the
+% user clicks in it. Save, load and edit must still use the figure whose
+% menu was chosen.
+figNum = 20004;
+titleString = sprintf('TEST case: the menus work on their own figure, even when another is current');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[standInFolder, cleanupStandIns] = fcn_INTERNAL_makeStandIns;
+menuLines = "Waypoints, [1 0 0], 5, notRequired, path";
+figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+mapAxes = findobj(figHandle,'Type','geoaxes');
+set(mapAxes,'MapCenter',[40.7937 -77.8642],'ZoomLevel',18);
+drawnow;
+
+% Another figure, with a map of another place, is the current one
+otherFigure = figure(figNum+100); clf(otherFigure);
+otherAxes = geoaxes(otherFigure);
+set(otherAxes,'MapCenter',[30 -90],'ZoomLevel',10);
+drawnow;
+
+setappdata(groot,'HandTraceTestClickedPoints',[40.7930 -77.8640; 40.7931 -77.8641]);
+fcn_INTERNAL_pressMenu(figHandle,'Edit',otherFigure);
+assert(isempty(findobj(otherAxes,'Type','line')),'The trace was drawn in the other figure');
+
+fcn_INTERNAL_pressMenu(figHandle,'Save Data',otherFigure);
+savedFiles = dir(fullfile(standInFolder,'*.mat'));
+assert(startsWith(savedFiles(1).name,'40.79'),'The file is named after the other figure''s map');
+
+fcn_INTERNAL_pressMenu(figHandle,'Load Data',otherFigure);
+assert(all(abs(otherAxes.MapCenter-[30 -90])<0.01),'Loading moved the other figure''s map');
+assert(all(abs(mapAxes.MapCenter-[40.7937 -77.8642])<0.001));
+assert(isempty(findobj(otherAxes,'Type','line')),'The loaded trace was drawn in the other figure');
+
+close(figHandle); close(otherFigure);
+clear cleanupStandIns
+
+%% TEST case: wrong inputs stop with a clear error
+figNum = 20005;
+titleString = sprintf('TEST case: wrong inputs stop with a clear error');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+oldFlags = {getenv('MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS'), getenv('MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG')};
+setenv('MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS','1');
+setenv('MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG','0');
+
+figHandle = figure(figNum); clf(figHandle);
+menuFile = fullfile(fileparts(which('fcn_HandTrace_createMenusFromFile')),'..','Data','MenuCategories.txt');
+badCases = {
+	'noSuchFile.txt', figHandle, 'HandTrace:createMenusFromFile:badFile'
+	3,                figHandle, 'HandTrace:createMenusFromFile:badFile'
+	menuFile,         -5,        'HandTrace:createMenusFromFile:badFigure'
+	};
+for ith_case = 1:size(badCases,1)
+	errorID = '';
+	try
+		fcn_HandTrace_createMenusFromFile(badCases{ith_case,1}, badCases{ith_case,2});
+	catch thisError
+		errorID = thisError.identifier;
+	end
+	assert(strcmp(errorID,badCases{ith_case,3}),'Case %.0f gave: %s',ith_case,errorID);
+end
+assert(isempty(findall(figHandle,'Type','uimenu','Text','Load Data')),'A wrong input still made menus');
+
+setenv('MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS',oldFlags{1});
+setenv('MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG',oldFlags{2});
+close(figHandle);
+
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
@@ -321,175 +395,6 @@ assert(endsWith(intersectionLine,'patch'));
 
 close all;
 fprintf(1,'Figure: 8XXXXXX: FAST mode cases - none because this is a plotting function\n');
-
-% %% Basic example - NO FIGURE
-% figNum = 80001;
-% fprintf(1,'Figure: %.0f: FAST mode, empty figNum\n',figNum);
-% figure(figNum); close(figNum);
-%
-% dataSetNumber = 9;
-%
-% % Load some test data
-% tempXYdata = fcn_INTERNAL_loadExampleData(dataSetNumber);
-%
-% start_definition = [10 3 0 0]; % Radius 10, 3 points must pass near [0,0]
-% end_definition = [30 3 0 -60]; % Radius 30, 3 points must pass near [0,-60]
-% excursion_definition = []; % empty
-%
-% [cell_array_of_lap_indices, ...
-%     cell_array_of_entry_indices, cell_array_of_exit_indices] = ...
-%     fcn_Laps_breakDataIntoLapIndices(...
-%     tempXYdata,...
-%     start_definition,...
-%     end_definition,...
-%     excursion_definition,...
-%     ([]));
-%
-% % Check variable types
-% assert(iscell(cell_array_of_lap_indices));
-% assert(iscell(cell_array_of_entry_indices));
-% assert(iscell(cell_array_of_exit_indices));
-%
-% % Check variable sizes
-% Nlaps = 3;
-% assert(isequal(Nlaps,length(cell_array_of_lap_indices)));
-% assert(isequal(Nlaps,length(cell_array_of_entry_indices)));
-% assert(isequal(Nlaps,length(cell_array_of_exit_indices)));
-%
-% % Check variable values
-% % Are the laps starting at expected points?
-% assert(isequal(2,min(cell_array_of_lap_indices{1})));
-% assert(isequal(102,min(cell_array_of_lap_indices{2})));
-% assert(isequal(215,min(cell_array_of_lap_indices{3})));
-%
-% % Are the laps ending at expected points?
-% assert(isequal(88,max(cell_array_of_lap_indices{1})));
-% assert(isequal(199,max(cell_array_of_lap_indices{2})));
-% assert(isequal(293,max(cell_array_of_lap_indices{3})));
-%
-% % Make sure plot did NOT open up
-% figHandles = get(groot, 'Children');
-% assert(~any(figHandles==figNum));
-%
-%
-% %% Basic fast mode - NO FIGURE, FAST MODE
-% figNum = 80002;
-% fprintf(1,'Figure: %.0f: FAST mode, figNum=-1\n',figNum);
-% figure(figNum); close(figNum);
-%
-% dataSetNumber = 9;
-%
-% % Load some test data
-% tempXYdata = fcn_INTERNAL_loadExampleData(dataSetNumber);
-%
-% start_definition = [10 3 0 0]; % Radius 10, 3 points must pass near [0,0]
-% end_definition = [30 3 0 -60]; % Radius 30, 3 points must pass near [0,-60]
-% excursion_definition = []; % empty
-%
-% [cell_array_of_lap_indices, ...
-%     cell_array_of_entry_indices, cell_array_of_exit_indices] = ...
-%     fcn_Laps_breakDataIntoLapIndices(...
-%     tempXYdata,...
-%     start_definition,...
-%     end_definition,...
-%     excursion_definition,...
-%     (-1));
-%
-% % Check variable types
-% assert(iscell(cell_array_of_lap_indices));
-% assert(iscell(cell_array_of_entry_indices));
-% assert(iscell(cell_array_of_exit_indices));
-%
-% % Check variable sizes
-% Nlaps = 3;
-% assert(isequal(Nlaps,length(cell_array_of_lap_indices)));
-% assert(isequal(Nlaps,length(cell_array_of_entry_indices)));
-% assert(isequal(Nlaps,length(cell_array_of_exit_indices)));
-%
-% % Check variable values
-% % Are the laps starting at expected points?
-% assert(isequal(2,min(cell_array_of_lap_indices{1})));
-% assert(isequal(102,min(cell_array_of_lap_indices{2})));
-% assert(isequal(215,min(cell_array_of_lap_indices{3})));
-%
-% % Are the laps ending at expected points?
-% assert(isequal(88,max(cell_array_of_lap_indices{1})));
-% assert(isequal(199,max(cell_array_of_lap_indices{2})));
-% assert(isequal(293,max(cell_array_of_lap_indices{3})));
-%
-% % Make sure plot did NOT open up
-% figHandles = get(groot, 'Children');
-% assert(~any(figHandles==figNum));
-%
-%
-% %% Compare speeds of pre-calculation versus post-calculation versus a fast variant
-% figNum = 80003;
-% fprintf(1,'Figure: %.0f: FAST mode comparisons\n',figNum);
-% figure(figNum);
-% close(figNum);
-%
-% dataSetNumber = 9;
-%
-% % Load some test data
-% tempXYdata = fcn_INTERNAL_loadExampleData(dataSetNumber);
-%
-% start_definition = [10 3 0 0]; % Radius 10, 3 points must pass near [0,0]
-% end_definition = [30 3 0 -60]; % Radius 30, 3 points must pass near [0,-60]
-% excursion_definition = []; % empty
-%
-%
-% Niterations = 50;
-%
-% % Do calculation without pre-calculation
-% tic;
-% for ith_test = 1:Niterations
-%     % Call the function
-%     [cell_array_of_lap_indices, ...
-%         cell_array_of_entry_indices, cell_array_of_exit_indices] = ...
-%         fcn_Laps_breakDataIntoLapIndices(...
-%         tempXYdata,...
-%         start_definition,...
-%         end_definition,...
-%         excursion_definition,...
-%         ([]));
-% end
-% slow_method = toc;
-%
-% % Do calculation with pre-calculation, FAST_MODE on
-% tic;
-% for ith_test = 1:Niterations
-%     % Call the function
-%     [cell_array_of_lap_indices, ...
-%         cell_array_of_entry_indices, cell_array_of_exit_indices] = ...
-%         fcn_Laps_breakDataIntoLapIndices(...
-%         tempXYdata,...
-%         start_definition,...
-%         end_definition,...
-%         excursion_definition,...
-%         (-1));
-% end
-% fast_method = toc;
-%
-% % Make sure plot did NOT open up
-% figHandles = get(groot, 'Children');
-% assert(~any(figHandles==figNum));
-%
-% % Plot results as bar chart
-% figure(373737);
-% clf;
-% hold on;
-%
-% X = categorical({'Normal mode','Fast mode'});
-% X = reordercats(X,{'Normal mode','Fast mode'}); % Forces bars to appear in this exact order, not alphabetized
-% Y = [slow_method fast_method ]*1000/Niterations;
-% bar(X,Y)
-% ylabel('Execution time (Milliseconds)')
-%
-%
-% % Make sure plot did NOT open up
-% figHandles = get(groot, 'Children');
-% assert(~any(figHandles==figNum));
-
 
 %% BUG cases
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -591,9 +496,13 @@ set(groot,'CurrentFigure',figHandle);
 end % Ends fcn_INTERNAL_makeMenuFigure
 
 %% fcn_INTERNAL_pressMenu
-function fcn_INTERNAL_pressMenu(figHandle, menuText)
-% Does what clicking the first menu item with this text does
-set(groot,'CurrentFigure',figHandle);
+function fcn_INTERNAL_pressMenu(figHandle, menuText, currentFigure)
+% Does what clicking the first menu item with this text does. currentFigure
+% (optional) is the figure that is current at that moment.
+if nargin<3
+	currentFigure = figHandle;
+end
+set(groot,'CurrentFigure',currentFigure);
 menuHandle = findall(figHandle,'Type','uimenu','Text',menuText);
 assert(~isempty(menuHandle),'No menu item named: %s',menuText);
 menuHandle = menuHandle(1);

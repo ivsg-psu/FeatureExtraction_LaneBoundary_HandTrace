@@ -55,3 +55,8 @@ Affects: W007.
 Add the region `Regions_Paved_Intersection`, a patch, to the feature list.  ← Q007
 Why: not given.
 Affects: Data/MenuCategories.txt and the menu tool's test.
+
+## D009 · 2026-12-27 05:00 ET (about) · Sean Brennan (relayed by the Kit, its Q392 and Q393)
+The move to the lab's template needs no yes for each change list. The main demo and demo scripts get the template's names and form; names, inputs and results of library functions stay. Code zips and stray system files may be removed after a check; any other removal, and any renamed function, waits for Sean.  ← Q008 (its template part)
+Why: not given.
+Affects: W013. Claude read it as the template's form for every demo in the menu, so the two live tools stay out of the menu. Not taken from it: the change to CLAUDE.md and the library download, which wait for Sean's own yes (Q009).

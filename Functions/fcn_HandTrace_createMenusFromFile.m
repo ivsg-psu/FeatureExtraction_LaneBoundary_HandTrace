@@ -1,29 +1,77 @@
 function fcn_HandTrace_createMenusFromFile(filename, figHandle)
-% createMenusFromFile Create menu hierarchy from file lines
-%   createMenusFromFile(filename, figHandle) reads all lines from the text
-%   file specified by filename. Each nonempty line defines a menu entry:
+% fcn_HandTrace_createMenusFromFile
+% Adds menus to a map figure, one entry per line of a text file, so that a
+% person can trace each kind of road feature by clicking on the map, then
+% save all the traces and load them again.
+%
+% Each line of the file defines one menu entry. Underscores in the entry's
+% name make the menu levels:
 %     - "Label"                   -> top-level menu
 %     - "Parent_Child"            -> Child submenu under Parent
 %     - "Parent_Child_Grandchild" -> Grandchild under Child under Parent
+% Missing parent menus are created as needed.
 %
-%   The function creates missing parent menus as needed.
+% The menus:
+%     - "Show Category" shows or hides the entries of a menu
+%     - "Show on Figure" shows or hides one entry's trace
+%     - "Edit" lets the user click the points of one entry's trace
+%     - "Show Examples" shows pictures named after the entry, from the
+%       Data folder
+%     - "Data", "Save Data" and "Load Data" keep all the traces in a file
+%       and bring them back
+% Everything about the menus and their traces is kept in the figure's
+% UserData, as a structure with one field per menu entry. The tool's own
+% fields start with "self", so no entry's name may contain "self".
 %
-% This is a function that takes in a filename as a character array and a
-% handle to a figure. The function should read all lines of the file as a
-% string array. For each row that contains no underscore characters, the
-% row string is made into a main menu choice in the figure. For each row
-% that contains one underscore separating two strings, the string after the
-% underscore is made into a submenu of the string before the underscore.
-% For a row that contains two underscores separating three strings, the
-% last string becomes a sub-sub menu underneath the submenu of the second
-% string, which is a submenu under the menu item of the first string.
-% Create a simple example showing the usage including at least 3 menus, 1
-% submenu, and 1 sub-sub menu.
+% FORMAT:
 %
-% See the script: script_test_fcn_HandTrace_createMenusFromFile
-% for examples and tests.
+%       fcn_HandTrace_createMenusFromFile(filename, figHandle)
+%
+% INPUTS:
+%
+%      filename: the name of a text file. Empty lines, and lines that start
+%      with a percent sign, are skipped. Each other line has five parts,
+%      separated by commas:
+%         name        - the entry's name, as above, with no spaces
+%         color       - a 1 x 3 color, such as 0.5*[1 1 1]
+%         size        - the width of the lines
+%         required    - "required" to show the entry from the start;
+%                       anything else is not required
+%         drawingType - path, points, patch, aabb, directedPath,
+%                       directedPathTwoWay or oneSidedSegment
+%      The list for road features is Data/MenuCategories.txt.
+%
+%      figHandle: the handle of the figure to add the menus to. To trace,
+%      the figure must hold a map (fcn_plotRoad_plotLL makes one).
+%
+% OUTPUTS:
+%
+%      (none: the menus and traces are in the figure)
+%
+%      The traces are N x 2 arrays of points, latitude then longitude, in
+%      degrees; a row of NaN values separates one line from the next.
+%
+% DEPENDENCIES:
+%
+%      fcn_plotRoad_plotLL
+%      fcn_GetUserInputPath_getUserInputPath
+%      fcn_GetUserInputPath_updateDrawing
+%
+% EXAMPLES:
+%
+%       See the script:
+%       script_test_fcn_HandTrace_createMenusFromFile for a full
+%       test suite, and the demo script_demo_HandTrace_traceWithMenus.
+%
+% This function was written on 2026_05_15 by S. Brennan
+% Questions or comments? sbrennan@psu.edu
+%
+% IVSG template: function v1.2 (2026-12-16)
 
 % REVISION HISTORY:
+%
+% 2026_05_15 by Sean Brennan, sbrennan@psu.edu
+% - wrote the code
 %
 % 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Load Data now brings back the traces of every menu level. Before, only
@@ -34,25 +82,88 @@ function fcn_HandTrace_createMenusFromFile(filename, figHandle)
 % - The type directedPathTwoWay is now drawn as a directed path (the library
 %   % has no two-way type). The entry and the saved file keep the type.
 % - Lines of the menu file that start with a percent sign are comments
+% - Edit, Save Data and Load Data use the figure whose menu was clicked.
+%   % Before, they used the current figure, so with a second figure open a
+%   % trace could be drawn in it, or a file named after its map.
+% - Moved to the function template v1.2: header, input checks with MATLAB's
+%   % own functions, debug section. No change to the inputs.
 
+% TO-DO:
+%
+% 2026_12_27 by Sean Brennan, sbrennan@psu.edu
+% - (fill in items here)
+
+
+% Declare the inputs. This block only names the inputs. The real input
+% checks are in the gated section below, which can be skipped with the
+% MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS environment variable.
+arguments
+    filename
+    figHandle
+end
+
+%% Debugging and Input checks
+
+% Check to see if we are externally setting debug mode to be "on". (There is
+% no fast mode: this function only makes menus in a figure.)
+flag_do_debug = 0; % Flag to plot the results for debugging
+flag_check_inputs = 1; % Flag to perform input checking
+MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS");
+MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG = getenv("MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG");
+if ~isempty(MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG)
+    flag_do_debug = str2double(MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG);
+    flag_check_inputs  = str2double(MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS);
+end
+
+% flag_do_debug = 1;
+
+if flag_do_debug % If debugging is on, print on entry/exit to the function
+    st = dbstack; %#ok<*UNRCH>
+    fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
+end
+
+%% check input arguments?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____                   _
+%  |_   _|                 | |
+%    | |  _ __  _ __  _   _| |_ ___
+%    | | | '_ \| '_ \| | | | __/ __|
+%   _| |_| | | | |_) | |_| | |_\__ \
+%  |_____|_| |_| .__/ \__,_|\__|___/
+%              | |
+%              |_|
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if flag_check_inputs
+    % The number of inputs is checked by the arguments block above
+    if ~((ischar(filename) && isrow(filename)) || (isstring(filename) && isscalar(filename))) || ~isfile(filename)
+        error('HandTrace:createMenusFromFile:badFile', 'filename must be the name of an existing text file.');
+    end
+    if ~isscalar(figHandle) || ~isgraphics(figHandle,'figure')
+        error('HandTrace:createMenusFromFile:badFigure', 'figHandle must be the handle of an open figure.');
+    end
+end
+
+%% Main code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   __  __       _
+%  |  \/  |     (_)
+%  | \  / | __ _ _ _ __
+%  | |\/| |/ _` | | '_ \
+%  | |  | | (_| | | | | |
+%  |_|  |_|\__,_|_|_| |_|
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % Create the "Data" menu options (Save, Load)
 dataHandle = uimenu(figHandle, 'Text', 'Data');
-% set(dataHandle,'ForegroundColor',childColor);
-
-% Add save option
-handleSaveData = uimenu(dataHandle, 'Text', 'Save Data', ...  % 		% 'Checked', 'on', ...
-	'MenuSelectedFcn', @fcn_INTERNAL_fileSave); %#ok<NASGU>
-
-% Add load option
-handleLoadData = uimenu(dataHandle, 'Text', 'Load Data', ...  % 		% 'Checked', 'on', ...
-	'MenuSelectedFcn', @fcn_INTERNAL_fileLoad); %#ok<NASGU>
-
+uimenu(dataHandle, 'Text', 'Save Data', 'MenuSelectedFcn', @fcn_INTERNAL_fileSave);
+uimenu(dataHandle, 'Text', 'Load Data', 'MenuSelectedFcn', @fcn_INTERNAL_fileLoad);
 
 % Read all lines as a string array
 lines = readlines(filename);
-lines = strtrim(lines);              % trim whitespace
-lines = lines(~(lines == ""));       % remove empty lines
+lines = strtrim(lines);                % trim whitespace
+lines = lines(~(lines == ""));         % remove empty lines
 lines = lines(~startsWith(lines,"%")); % remove comment lines
 
 % Populate the menu options
@@ -67,7 +178,38 @@ set(figHandle,'UserData',menuStruct);
 % Draw results
 fcn_INTERNAL_drawDataOntoPlot(figHandle, [], [], false)
 
+if flag_do_debug
+    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
 end
+
+end % Ends main function
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_useMapOf
+function mapAxes = fcn_INTERNAL_useMapOf(figHandle)
+% Returns the map axes of the figure whose menu was clicked, and makes both
+% current: the drawing library (fcn_GetUserInputPath_updateDrawing) draws in
+% the current axes, whatever figure it is given.
+mapAxes = findobj(figHandle,'Type','geoaxes');
+if isempty(mapAxes)
+	error('HandTrace:createMenusFromFile:noMap', ...
+		'This figure holds no map. Make one first, for example with fcn_plotRoad_plotLL([],[],figHandle).');
+end
+mapAxes = mapAxes(1);
+set(groot,'CurrentFigure',figHandle);
+set(figHandle,'CurrentAxes',mapAxes);
+end % Ends fcn_INTERNAL_useMapOf
 
 %% fcn_INTERNAL_addMenuInfo
 function [childHandle, outputStruct] = fcn_INTERNAL_addMenuInfo(...
@@ -257,32 +399,10 @@ subStructure = getfield(menuStruct, parts{:});
 inputType = fcn_INTERNAL_drawingTypeForLibrary(subStructure.selfDrawingType);
 startingXY = subStructure.selfData;
 
-% Grab the current properties of the figure, so that we can open up a new
-% one with the same properties
-hAxes = gca;
-flag_isGeoPlot = isa(hAxes,'matlab.graphics.axis.GeographicAxes');
-if ~flag_isGeoPlot
-    error('Expecting a geoplot - exiting');
-end
-
-% Get the current figure's location information
-currentMapCenter = get(gca,'MapCenter');
-currentZoomLevel = get(gca,'ZoomLevel');
-
-if 1==1
-	% Grab results from user
-	newSelfData = fcn_GetUserInputPath_getUserInputPath((startingXY),(figHandle),(inputType));
-else
-	% Open up a new figure
-	tempFigHandle = figure;
-	fcn_plotRoad_plotLL([],[],(tempFigHandle));
-	set(gca,'MapCenter',currentMapCenter,'ZoomLevel',currentZoomLevel);
-
-	% Grab results from user
-	newSelfData = fcn_GetUserInputPath_getUserInputPath((startingXY),(tempFigHandle),(inputType));
-
-end
-
+% Grab results from user, on this figure's map
+fcn_INTERNAL_useMapOf(figHandle);
+newSelfData = fcn_GetUserInputPath_getUserInputPath((startingXY),(figHandle),(inputType));
+fcn_INTERNAL_useMapOf(figHandle); % another figure may have been clicked meanwhile
 
 
 % Save results into structure and into the figure
@@ -536,7 +656,7 @@ menuStruct = get(figHandle,'UserData');
 choice = menu('Do you want to save the data?', 'Save', 'Cancel');
 
 % Get the axis location
-hAxis = gca;
+hAxis = fcn_INTERNAL_useMapOf(figHandle);
 LatLimits = get(hAxis,'LatitudeLimits');
 LonLimits = get(hAxis,'LongitudeLimits');
 ZoomLevel = get(hAxis,'ZoomLevel');
@@ -672,11 +792,12 @@ if strcmpi(choice,'yes')
 		end
 
 		% Plot one point (empty) to force plot to remain
-		currentCenter = get(gca,'MapCenter');
-		currentZoom = get(gca,'ZoomLevel');
+		mapAxes = fcn_INTERNAL_useMapOf(figHandle);
+		currentCenter = get(mapAxes,'MapCenter');
+		currentZoom = get(mapAxes,'ZoomLevel');
 		hTempPlot = fcn_plotRoad_plotLL(currentCenter,[],figHandle);
 		set(hTempPlot,'Visible','off');
-		set(gca,'ZoomLevel',currentZoom);
+		set(mapAxes,'ZoomLevel',currentZoom);
 
 		% Update the menu options
 		lines = menuStruct.selfLines;
@@ -695,7 +816,7 @@ if strcmpi(choice,'yes')
 		[ymin, xmin, ymax, xmax, zoomLevel] = fcn_INTERNAL_parseBBoxFilename(file);
 
 		% Set display limits
-		set(gca,'MapCenter',[(ymin+ymax)/2 (xmin+xmax)/2],'ZoomLevel',zoomLevel);
+		set(mapAxes,'MapCenter',[(ymin+ymax)/2 (xmin+xmax)/2],'ZoomLevel',zoomLevel);
 
     end
 else
@@ -720,6 +841,7 @@ for ith_field = 1:length(allFields)
 
 		% The new menus come with an empty plot for each entry. Replace it.
 		fcn_INTERNAL_deletePlot(newEntry.selfDataHandleToDataPlot);
+		fcn_INTERNAL_useMapOf(figHandle);
 		newPlotHandle = fcn_GetUserInputPath_updateDrawing(savedEntry.selfData, ...
 			fcn_INTERNAL_drawingTypeForLibrary(savedEntry.selfDrawingType), [], (figHandle));
 		fcn_INTERNAL_setPlot(newPlotHandle,'Color',savedEntry.selfColor);

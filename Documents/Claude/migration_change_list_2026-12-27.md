@@ -1,6 +1,6 @@
 # HandTrace: change list for the move to template v1.10
 
-*W013, 2026-12-27 04:46 ET, drafted by Claude. Read, not run. Nothing in this list is done yet: Sean approves it first (Q008). Target: `Templates_2026_12_24b`, template v1.10.*
+*W013, 2026-12-27 04:46 ET, drafted by Claude. Approved 2026-12-27 about 5:00 AM (D009). Done the same morning, except item 12 (CLAUDE.md) and the install of section 4, which wait for Sean (Q009). What was built differently is in work_queue.md, Item notes, W013. The text below is the list as it was approved. Target: `Templates_2026_12_24b`, template v1.10.*
 
 ## 1. What was found
 

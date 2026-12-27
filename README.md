@@ -16,7 +16,7 @@ Search for this, and you will find!
   </h2>
 
   <pre align="center">
-    <img src=".\Images\TestTrack.png" alt="main laps picture" width="960" height="540">
+    <img src=".\Images\TestTrack.png" alt="the test track, with traced lines" width="960" height="540">
     <!--figcaption>Fig.1 - The typical progression of map generation.</figcaption -->
     <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
 </pre>
@@ -87,7 +87,8 @@ Search for this, and you will find!
     <li><a href="#usage">Usage</a></li>
      <ul>
      <li><a href="#general-usage">General Usage</li>
-     <li><a href="#examples">Examples</li>     </ul>
+     <li><a href="#examples">Examples</li>
+     </ul>
     <li><a href="#license">License</a></li>
     <li><a href="#contact">Contact</a></li>
   </ol>
@@ -119,7 +120,7 @@ To get a local copy up and running follow these simple steps.
 
 ### Installation
 
-1. Make sure to run MATLAB 2020b or higher. Why? The "digitspattern" command used in the DebugTools utilities was released late 2020 and this is used heavily in the Debug routines. If debugging is shut off, then earlier MATLAB versions will likely work, and this has been tested back to 2018 releases.
+1. Make sure to run MATLAB R2025b or later: this is the release the code is tested on. Filled areas on a map also need the Mapping Toolbox.
 
 2. Clone the repo
 
@@ -127,8 +128,9 @@ To get a local copy up and running follow these simple steps.
    git clone https://github.com/ivsg-psu/featureextraction_laneboundary_handtrace
    ```
 
-3. Run the main code in the root of the folder (script_demo_HandTrace.m), this will download the required utilities for this code, unzip the zip files into a Utilities folder (.\Utilities), and update the MATLAB path to include the Utility locations. This install process will only occur the first time. Note: to force the install to occur again, delete the Utilities directory and clear all global variables in MATLAB (type: "clear global *").
-4. Confirm it works! Run script_demo_HandTrace. If the code works, the script should run without errors. It opens a map with tracing menus, then a second map that waits for points: click some, then press Enter in the figure to finish. At the end it shows the pictures of lane marks in this README file.
+3. Run the main code in the root of the folder (script_demo_HandTrace.m), this will download the latest release of each required library, unzip it into a Utilities folder (.\Utilities), and update the MATLAB path to include the Utility locations. The first run needs an internet connection. On later runs, or offline, the newest release already in Utilities is used. To force a fresh install, delete the Utilities folder and run script_demo_HandTrace again.
+4. Confirm it works! If the code works, script_demo_HandTrace runs without errors, then opens a menu of demos in its own window. Click a demo (or type its number) to watch it; the buttons along its bottom step back and forward, pause, and close. Close the menu with its cross button or q.
+5. Trace something. After script_demo_HandTrace has run once, type script_demo_HandTrace_traceOnMap for a live map with tracing menus, or script_demo_HandTrace_traceLines to trace one set of lines.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -140,11 +142,13 @@ To get a local copy up and running follow these simple steps.
 The following are the top level directories within the repository:
 <ul>
  <li>/Documents folder: Descriptions of the functionality and usage of the various MATLAB functions and scripts in the repository.</li>
- <li>/Data folder: The traces, such as those of the test track (LTITestTrack) and the Reber parking lot (Reber), and lists of features to trace.</li>
- <li>/DEPRECATED folder: Retired code, kept for reference. It is not on the MATLAB path.</li>
+ <li>/Data folder: The traces, such as those of the test track (LTITestTrack) and the Reber parking lot (Reber), and the list of features to trace (MenuCategories.txt). Described in Data/README_DATA.md.</li>
+ <li>/DemoScripts folder: Demo scripts, named script_demo_HandTrace_(topic). Three play by themselves, from the menu of script_demo_HandTrace; each has an explanation file, Documents/Documentation_HandTrace_DemoExplanation_(topic).md. Two are for tracing on a live map: script_demo_HandTrace_traceOnMap and script_demo_HandTrace_traceLines.</li>
+ <li>/DEPRECATED folder: Retired code and lists, kept for reference. It is not on the MATLAB path.</li>
  <li>/Functions folder: The majority of the code for tracing is implemented in this directory. All functions as well as test scripts are provided.</li>
- <li>/Images folder: The pictures of lane marks shown below.</li>
- <li>/Utilities folder: Dependencies that are utilized but not implemented in this repository are placed in the Utilities directory. These can be single files but are most often folders containing other cloned repositories.</li>
+ <li>/Images folder: The pictures of lane marks shown below, and those of the demo explanations (see Images/README_IMAGES.md).</li>
+ <li>/Installer folder: The installer that script_demo_HandTrace uses to download the dependencies. It is a verbatim copy from DebugTools.</li>
+ <li>/Utilities folder: Dependencies that are utilized but not implemented in this repository are placed in the Utilities directory by the installer, one folder per library and release. Not part of the repo.</li>
 </ul>
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
@@ -153,15 +157,17 @@ The following are the top level directories within the repository:
 
 ### Dependencies
 
-* [Errata_Tutorials_DebugTools](https://github.com/ivsg-psu/Errata_Tutorials_DebugTools) - The DebugTools repo is used for the initial automated folder setup, and for input checking and general debugging calls within subfunctions. The repo can be found at: <https://github.com/ivsg-psu/Errata_Tutorials_DebugTools>
+The libraries are listed in the file dependencies.json at the root of the repo.
+
+* [Errata_Tutorials_DebugTools](https://github.com/ivsg-psu/Errata_Tutorials_DebugTools) - The DebugTools repo is used for the automated folder setup and for the installer itself. It is always installed first, so it is not in the list. The repo can be found at: <https://github.com/ivsg-psu/Errata_Tutorials_DebugTools>
 
 * [PathPlanning_PathTools_GetUserInputPath](https://github.com/ivsg-psu/PathPlanning_PathTools_GetUserInputPath) - the GetUserInputPath library collects the points that the user clicks, and draws the traces. The repo can be found at: <https://github.com/ivsg-psu/PathPlanning_PathTools_GetUserInputPath>
 
 * [FieldDataCollection_VisualizingFieldData_PlotRoad](https://github.com/ivsg-psu/FieldDataCollection_VisualizingFieldData_PlotRoad) - the PlotRoad library draws the satellite map. The repo can be found at: <https://github.com/ivsg-psu/FieldDataCollection_VisualizingFieldData_PlotRoad>
 
-* [PathPlanning_PathTools_PathClassLibrary](https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary) - the PathClassLibrary contains tools for working with paths. The repo can be found at: <https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary>
+* [PathPlanning_PathTools_PathClassLibrary](https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary) - the PathClassLibrary contains tools for working with paths, which GetUserInputPath uses. The repo can be found at: <https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary>
 
-    The main script, script_demo_HandTrace, installs each of these in a folder called "Utilities" under the root folder. If you wish to put these codes in different directories, the list of dependencies in script_demo_HandTrace can be modified, but the user will have to make these edits directly.
+    The main script, script_demo_HandTrace, installs each of these in a folder called "Utilities" under the root folder.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -364,6 +370,10 @@ The full list of features is in Data/MenuCategories.txt; lines that start with %
 
 In the figure, choose a menu and "Show Category", then an entry and "Edit", to click its points on the map. In the "Data" menu, "Save Data" keeps all the traces in one file, and "Load Data" brings them back.
 
+#### fcn_HandTrace_demoPanels, fcn_HandTrace_demoMenu, fcn_HandTrace_demoIcon
+
+These three play the demos: the panels with their buttons, the menu of demos, and the icons on the buttons. They are copies from [Errata_MATLAB_Templates](https://github.com/ivsg-psu/Errata_MATLAB_Templates), renamed.
+
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
 ***
@@ -398,13 +408,13 @@ for any function to view function details.
 
 ### Examples
 
-1. Run the main script to set up the workspace and demonstrate main outputs, including the pictures of lane marks included here:
+1. Run the main script to set up the workspace and open the menu of demos:
 
    ```sh
    script_demo_HandTrace
    ```
 
-    This exercises the main function of this code.
+    The demos show the kinds of lane marks, the traces saved so far, and how to trace with the menus.
 
 2. After running the main script to define the included directories for utility functions, one can then navigate to the Functions directory and run any of the functions or scripts there as well. All functions for this library are found in the Functions sub-folder, and each has an associated test script. Run any of the various test scripts; each can work as a stand-alone script.
 
@@ -421,9 +431,9 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ***
 
-## Major release versions
+## Release notes
 
-This code is still in development (alpha testing)
+This code is still in development (alpha testing). There has been no release yet. The notes of the first one are being written in the revision history of script_demo_HandTrace.m, and move here when it is made.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
