@@ -38,6 +38,7 @@
 % - Added test case 20006: a session saved by an older version loads whole,
 %   % without a warning
 % - Added test case 20007: the menus say what is shown, also after loading
+% - Added test case 20008: the map library is never given NaN
 
 
 % TO-DO:
@@ -470,6 +471,45 @@ assert(strcmp(menuStruct.Regions.ParkingLot.selfHandle.Visible,'off'));
 assert(strcmp(menuStruct.Regions.ParkingLot.selfHandleShowOnFig.Text,'Show on Figure'));
 assert(strcmp(menuStruct.Regions.ParkingLot.selfDataHandleToDataPlot.Visible,'off'));
 
+close(figHandle);
+clear cleanupStandIns
+
+%% TEST case: the map library is only given real points, never NaN
+% The released fcn_plotRoad_plotLL was not made for an empty trace, [nan nan].
+% One computer had a copy changed by hand that accepts it, which hid that the
+% menus needed it.
+figNum = 20008;
+titleString = sprintf('TEST case: the map library is only given real points, never NaN');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[standInFolder, cleanupStandIns] = fcn_INTERNAL_makeStandIns;
+fcn_INTERNAL_writeStandIn(standInFolder,'fcn_plotRoad_plotLL','function h = fcn_plotRoad_plotLL(LLdata,~,figNum)', ...
+	['assert(~any(isnan(LLdata(:))),''fcn_plotRoad_plotLL was given NaN''); ' ...
+	'figHandle = figure(figNum); mapAxes = findobj(figHandle,''Type'',''geoaxes''); ' ...
+	'if isempty(mapAxes), mapAxes = geoaxes(figHandle); end; hold(mapAxes,''on''); ' ...
+	'if isempty(LLdata), LLdata = [40.86 -77.83]; end; h = geoplot(mapAxes,LLdata(:,1),LLdata(:,2));']);
+rehash path
+menuLines = [
+	"Regions_Paved_Road, [1 0 0], 5, notRequired, patch"
+	"Waypoints, [0 0 1], 5, notRequired, path"
+	];
+setappdata(groot,'HandTraceTestClickedPoints',[40.7930 -77.8640; 40.7931 -77.8641]);
+
+figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+mapAxes = findobj(figHandle,'Type','geoaxes');
+set(mapAxes,'MapCenter',[40.7937 -77.8642],'ZoomLevel',18);
+fcn_INTERNAL_pressMenu(figHandle,'Edit');
+fcn_INTERNAL_pressMenu(figHandle,'Save Data');
+fcn_INTERNAL_pressMenu(figHandle,'Load Data');
+assert(isscalar(findobj(figHandle,'Type','geoaxes')));
+assert(all(abs(mapAxes.MapCenter-[40.7937 -77.8642])<0.001));
+close(figHandle);
+
+% A figure without a map still gets one
+menuFile = fullfile(standInFolder,'menu_def.txt');
+figHandle = figure(figNum); clf(figHandle);
+fcn_HandTrace_createMenusFromFile(menuFile, figHandle);
+assert(isscalar(findobj(figHandle,'Type','geoaxes')));
 close(figHandle);
 clear cleanupStandIns
 

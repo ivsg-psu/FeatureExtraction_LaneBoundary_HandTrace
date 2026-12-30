@@ -99,6 +99,8 @@ function fcn_HandTrace_createMenusFromFile(filename, figHandle)
 %   % levels down stayed on the map.
 % - "Show on Figure" and "Hide on Figure" always say what choosing them does.
 %   % Before, each Edit switched the words.
+% - Empty traces are drawn here, no longer by fcn_plotRoad_plotLL, whose
+%   % released version was not made for NaN points
 
 % TO-DO:
 %
@@ -283,9 +285,15 @@ end
 outputStruct.(childText).selfData = [nan nan];
 outputStruct.(childText).selfDataFlagDataHasChanged = false;
 
-% Create an empty plot
+% Create an empty plot. It is made here, not with fcn_plotRoad_plotLL, which
+% was not made for NaN points. A figure without a map gets one first.
 figHandle = fcn_INTERNAL_getFigHandleFromSource(parentHandle);
-outputStruct.(childText).selfDataHandleToDataPlot = fcn_plotRoad_plotLL([nan nan],[],figHandle);
+if isempty(findobj(figHandle,'Type','geoaxes'))
+	fcn_plotRoad_plotLL([],[],figHandle);
+end
+mapAxes = fcn_INTERNAL_useMapOf(figHandle);
+hold(mapAxes,'on');
+outputStruct.(childText).selfDataHandleToDataPlot = geoplot(mapAxes, nan, nan, 'k-');
 
 end % Ends fcn_INTERNAL_addMenuInfo
 
