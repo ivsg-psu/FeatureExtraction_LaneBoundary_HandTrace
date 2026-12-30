@@ -1,5 +1,5 @@
 # README_DATA.md
-Last update:  2026-12-27 by S. Brennan (drafted with Claude)
+Last update:  2026-12-30 by S. Brennan (drafted with Claude)
 
 IVSG template: README_DATA v1.0 (2026-11-29)
 
@@ -23,7 +23,26 @@ Files that end in `_OLD` are earlier traces. For the single white line, the dash
 ## Getting Started
 
 * To see the traces on a map: run `script_demo_HandTrace`, then demo 2 of its menu (`script_demo_HandTrace_savedTraces`).
-* To make a new one: `script_demo_HandTrace_traceLines` or `script_demo_HandTrace_traceOnMap`.
+* To make a new one: `fcn_HandTrace_traceLines` (one set of lines) or `fcn_HandTrace_openTracingMap` (menus for every kind of feature).
+
+What to give `fcn_HandTrace_traceLines` to go on with each trace. The Reber lot is at `MapCenter=[40.793695 -77.864214], ZoomLevel=20`; the test track needs neither.
+
+| File, in `Data/` | Variable |
+|---|---|
+| `Reber/parkingSpaces_ReberParkingLot.mat` | `parkingSpaces` |
+| `Reber/laneBoundaries_ReberParkingLot.mat` | `boundariesReber` |
+| `Reber/centerline_ReberParkingLot.mat` | `centerlineReber` |
+| `LTITestTrack/pavementBoundaries_LTITestTrack.mat` | `pavementBoundaries` |
+| `LTITestTrack/laneMarkings_doubleYellow_position_LTITestTrack.mat` | `laneMarkings_doubleYellow_position` |
+| `LTITestTrack/laneMarkings_doubleYellow_marking_LTITestTrack.mat` | `laneMarkings_doubleYellow_marking` |
+| `LTITestTrack/laneMarkings_singleYellowDashed_LTITestTrack_OLD.mat` | `laneMarkings_singleYellowDashed` |
+| `LTITestTrack/laneMarkings_singleWhite_LTITestTrack_OLD.mat` | `laneMarkings_singleWhite` |
+| `LTITestTrack/parkingSpots_LTITestTrack_OLD.mat` | `parkingSpots` |
+| `LTITestTrack/stopLines_LTITestTrack.mat` | `stopLines` |
+| `LTITestTrack/obstacles_LTITestTrack.mat` | `obstacles` |
+| `LTITestTrack/bridge_LTITestTrack.mat` | `bridge` |
+
+Planned, not traced yet: Interstate 99 at Toftrees (`MapCenter=[40.820146 -77.894216], ZoomLevel=19.25`), and the road from Penn State to Pittsburgh (`MapCenter=[40.8182 -77.9344], ZoomLevel=17`).
 
 ### Dependencies
 

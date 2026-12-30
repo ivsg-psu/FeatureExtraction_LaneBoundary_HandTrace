@@ -23,12 +23,16 @@
 % This script was written on 2026_12_27 by S. Brennan (drafted with Claude)
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: demo script v2.1 (2026-12-22)
+% IVSG template: demo script v2.2 (2026-12-28)
 
 % REVISION HISTORY:
 %
 % 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of the script
+%
+% 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - The maps' axis labels have their unit, "Latitude [deg]" (template v1.11,
+%   % rule 14)
 
 % TO-DO:
 %
@@ -188,11 +192,11 @@ switch stage
 	case 5
 		set(demoAxes,'Visible','off');
 		mainBox = get(demoAxes,'InnerPosition');
-		halfBox = [mainBox(1) mainBox(2) 0.48*mainBox(3) 0.92*mainBox(4)];
+		halfBox = [mainBox(1) mainBox(2) 0.47*mainBox(3) 0.92*mainBox(4)];
 		mapAxes = fcn_INTERNAL_getMap(demoAxes, 'demoPanels_tile', halfBox, sceneData.Track);
 		fcn_INTERNAL_drawTraces(mapAxes, sceneData.Track);
 		title(mapAxes,'Test track');
-		halfBox(1) = mainBox(1) + 0.52*mainBox(3);
+		halfBox(1) = mainBox(1) + 0.53*mainBox(3);
 		mapAxes = fcn_INTERNAL_getMap(demoAxes, 'demoPanels_tile', halfBox, sceneData.Reber);
 		fcn_INTERNAL_drawTraces(mapAxes, sceneData.Reber);
 		title(mapAxes,'Reber parking lot');
@@ -209,9 +213,14 @@ if strcmp(mapTag,'demoPanels_panelTile')
 	mapAxes = findall(demoFigure,'Type','geoaxes','Tag',mapTag);
 end
 if isempty(mapAxes)
+	% Room at the left for the latitudes and their label
+	mapBox = mapBox + [0.08 0 -0.08 0];
 	mapAxes = geoaxes(demoFigure,'Units','normalized','PositionConstraint','innerposition','InnerPosition',mapBox,'Basemap','none','Tag',mapTag);
 	hold(mapAxes,'on'); % without hold, geoplot resets the axes and its Tag
 	geobasemap(mapAxes,'satellite');
+	mapAxes.LatitudeLabel.String = 'Latitude [deg]';
+	mapAxes.LongitudeLabel.String = 'Longitude [deg]';
+	mapAxes.TickLabelFormat = '-dd'; % decimal degrees, as in the files
 	allLL = vertcat(traces.LL);
 	geolimits(mapAxes, [min(allLL(:,1)) max(allLL(:,1))], [min(allLL(:,2)) max(allLL(:,2))]);
 else

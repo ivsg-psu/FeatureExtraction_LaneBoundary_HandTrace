@@ -60,3 +60,8 @@ Affects: Data/MenuCategories.txt and the menu tool's test.
 The move to the lab's template needs no yes for each change list. The main demo and demo scripts get the template's names and form; names, inputs and results of library functions stay. Code zips and stray system files may be removed after a check; any other removal, and any renamed function, waits for Sean.  ← Q008 (its template part)
 Why: not given.
 Affects: W013. Claude read it as the template's form for every demo in the menu, so the two live tools stay out of the menu. Not taken from it: the change to CLAUDE.md and the library download, which wait for Sean's own yes (Q009).
+
+## D010 · 2026-12-30 15:25 ET · Claude (Sean may change it)
+The two live tools are functions, not demo scripts: `script_demo_HandTrace_traceOnMap` is now `fcn_HandTrace_openTracingMap`, and `script_demo_HandTrace_traceLines` is now `fcn_HandTrace_traceLines`, each with a test. Neither was ever on `main` or released, so no caller breaks.
+Why: the template allows only panel demos in `DemoScripts/`, and the main demo's TO-DO of 2026-02-17 asked for the second one as a function.
+Affects: W014, README.md, Data/README_DATA.md, T001.

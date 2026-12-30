@@ -14,8 +14,9 @@ demoStartPanel = 3; script_demo_HandTrace_traceWithMenus
 ```
 The clicks are prepared in advance, so nothing needs to be clicked. To trace on a live map afterward:
 ```
-script_demo_HandTrace_traceOnMap
+fcn_HandTrace_openTracingMap
 ```
+Latitudes and longitudes are in degrees.
 
 ## Panel by panel
 
@@ -46,7 +47,7 @@ fcn_HandTrace_createMenusFromFile(fullfile('Data','MenuCategories.txt'), figHand
 ## Try this
 
 - Change `entryName` at the top of the script to `Regions_Paved_Intersection`: the menus of panels 2 and 3 change with it.
-- Run `script_demo_HandTrace_traceOnMap` and trace the same parking lot by hand.
+- Run `fcn_HandTrace_openTracingMap` and trace the same parking lot by hand.
 
 ## Where it is tested
 

@@ -5,7 +5,7 @@
 % This script was written on 2026_05_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: test script v1.2 (2026-12-12)
+% IVSG template: test script v1.3 (2026-12-28)
 
 % REVISION HISTORY:
 %
@@ -32,6 +32,12 @@
 %   % * Added test case 20005: wrong inputs
 %   % * Moved to the test script template v1.2; took out commented-out code
 %   %   % left from the Laps library
+%
+% 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Section title as in the test script template v1.3
+% - Added test case 20006: a session saved by an older version loads whole,
+%   % without a warning
+% - Added test case 20007: the menus say what is shown, also after loading
 
 
 % TO-DO:
@@ -149,7 +155,7 @@ assert(strcmp(menuStruct.Regions.Paved.Intersection.selfDrawingType,'patch'));
 % The list is part of the repo, so it is not deleted here
 
 
-%% Test cases start here. These are very simple, usually trivial
+%% Check assertions for basic path operations and function testing
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  _______ ______  _____ _______ _____
@@ -377,6 +383,95 @@ assert(isempty(findall(figHandle,'Type','uimenu','Text','Load Data')),'A wrong i
 setenv('MATLABFLAG_HANDTRACE_FLAG_CHECK_INPUTS',oldFlags{1});
 setenv('MATLABFLAG_HANDTRACE_FLAG_DO_DEBUG',oldFlags{2});
 close(figHandle);
+
+%% TEST case: a session saved by an older version loads whole, without a warning
+figNum = 20006;
+titleString = sprintf('TEST case: a session saved by an older version loads whole, without a warning');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+% A copy of a session in the Data folder, saved in June 2026
+[standInFolder, cleanupStandIns] = fcn_INTERNAL_makeStandIns;
+sessionName = '40.79334732N_77.86493867W_40.79404280N_77.86348894W_20.000.mat';
+dataFolder = fullfile(fileparts(which('fcn_HandTrace_createMenusFromFile')),'..','Data');
+copyfile(fullfile(dataFolder,sessionName),standInFolder);
+
+menuLines = "Waypoints, [1 0 0], 5, notRequired, path";
+figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+printedText = evalc('fcn_INTERNAL_pressMenu(figHandle,''Load Data'');');
+assert(~contains(printedText,'Warning'),'Loading printed: %s',printedText);
+
+% The menus are now those of the session, with its one trace: a box
+loadedStruct = get(figHandle,'UserData');
+assert(~isfield(loadedStruct,'Waypoints'));
+assert(isequal(size(loadedStruct.AABBs.LocalRegion.selfData),[2 2]));
+assert(all(isfinite(loadedStruct.AABBs.LocalRegion.selfData(:))));
+
+close(figHandle);
+clear cleanupStandIns
+
+%% TEST case: the menus say what is shown, also after loading
+figNum = 20007;
+titleString = sprintf('TEST case: the menus say what is shown, also after loading');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[standInFolder, cleanupStandIns] = fcn_INTERNAL_makeStandIns;
+menuLines = [
+	"Regions, [1 0 0], 5, notRequired, patch"
+	"Regions_ParkingLot, [1 0 0], 5, notRequired, path"
+	"Regions_Paved_Road, [1 0 0], 5, notRequired, path"
+	"Stripes, [0 0 1], 5, notRequired, path"
+	"Stripes_White, [0 0 1], 5, notRequired, path"
+	];
+figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+setappdata(groot,'HandTraceTestClickedPoints',[40.7930 -77.8640; 40.7931 -77.8641]);
+
+% Open the first menu (Regions), then edit its entry twice
+menuStruct = get(figHandle,'UserData');
+assert(strcmp(menuStruct.Regions.ParkingLot.selfHandle.Visible,'off'));
+callback = menuStruct.Regions.selfHandleShowOnFig.MenuSelectedFcn;
+callback(menuStruct.Regions.selfHandleShowOnFig,[]);
+for ith_edit = 1:2
+	callback = menuStruct.Regions.ParkingLot.selfHandleEdit.MenuSelectedFcn;
+	callback(menuStruct.Regions.ParkingLot.selfHandleEdit,[]);
+	assert(strcmp(menuStruct.Regions.ParkingLot.selfHandleShowOnFig.Text,'Hide on Figure'),'After edit %.0f the menu says: %s', ...
+		ith_edit, menuStruct.Regions.ParkingLot.selfHandleShowOnFig.Text);
+end
+% The same for the entry one level deeper: open its menu, then edit it
+callback = menuStruct.Regions.Paved.selfHandleShowOnFig.MenuSelectedFcn;
+callback(menuStruct.Regions.Paved.selfHandleShowOnFig,[]);
+callback = menuStruct.Regions.Paved.Road.selfHandleEdit.MenuSelectedFcn;
+callback(menuStruct.Regions.Paved.Road.selfHandleEdit,[]);
+fcn_INTERNAL_pressMenu(figHandle,'Save Data');
+close(figHandle);
+
+% After loading, the opened menu is open, and the closed one closed
+figHandle = fcn_INTERNAL_makeMenuFigure(figNum, menuLines, standInFolder);
+fcn_INTERNAL_pressMenu(figHandle,'Load Data');
+menuStruct = get(figHandle,'UserData');
+assert(strcmp(menuStruct.Regions.selfHandleShowOnFig.Text,'Hide Category'));
+assert(strcmp(menuStruct.Regions.ParkingLot.selfHandle.Visible,'on'));
+assert(strcmp(menuStruct.Regions.ParkingLot.selfHandleShowOnFig.Text,'Hide on Figure'));
+assert(strcmp(menuStruct.Regions.ParkingLot.selfDataHandleToDataPlot.Visible,'on'));
+assert(strcmp(menuStruct.Regions.Paved.selfHandleShowOnFig.Text,'Hide Category'));
+assert(strcmp(menuStruct.Regions.Paved.Road.selfHandle.Visible,'on'));
+assert(strcmp(menuStruct.Regions.Paved.Road.selfDataHandleToDataPlot.Visible,'on'));
+assert(strcmp(menuStruct.Stripes.selfHandleShowOnFig.Text,'Show Category'));
+assert(strcmp(menuStruct.Stripes.White.selfHandle.Visible,'off'));
+
+% Hiding the top menu hides every trace in it, at every level, and closes
+% its menus
+callback = menuStruct.Regions.selfHandleShowOnFig.MenuSelectedFcn;
+callback(menuStruct.Regions.selfHandleShowOnFig,[]);
+menuStruct = get(figHandle,'UserData');
+assert(strcmp(menuStruct.Regions.Paved.Road.selfDataHandleToDataPlot.Visible,'off'));
+assert(strcmp(menuStruct.Regions.Paved.selfHandleShowOnFig.Text,'Show Category'));
+assert(strcmp(menuStruct.Regions.selfHandleShowOnFig.Text,'Show Category'));
+assert(strcmp(menuStruct.Regions.ParkingLot.selfHandle.Visible,'off'));
+assert(strcmp(menuStruct.Regions.ParkingLot.selfHandleShowOnFig.Text,'Show on Figure'));
+assert(strcmp(menuStruct.Regions.ParkingLot.selfDataHandleToDataPlot.Visible,'off'));
+
+close(figHandle);
+clear cleanupStandIns
 
 %% Fast Mode Tests
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

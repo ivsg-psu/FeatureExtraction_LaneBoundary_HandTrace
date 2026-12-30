@@ -19,13 +19,17 @@
 % This script was written on 2026_12_27 by S. Brennan (drafted with Claude)
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: demo script v2.1 (2026-12-22)
+% IVSG template: demo script v2.2 (2026-12-28)
 
 % REVISION HISTORY:
 %
 % 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of the script, from the pictures that script_demo_HandTrace
 %   % showed in 14 separate figures
+%
+% 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Panel 2 paints the white marks one by one, with no dashed line (template
+%   % v1.11, rule 13)
 
 % TO-DO:
 %
@@ -164,9 +168,13 @@ switch stage
 			% A road seen from above, with the two colors
 			patch(demoAxes,[0.2 0.8 0.8 0.2],[0 0 1 1],0.45*[1 1 1],'EdgeColor','none','HandleVisibility','off');
 			plot(demoAxes,[0.5 0.5],[0 1],'-','Color',[1 0.85 0],'LineWidth',5,'DisplayName','Yellow: traffic comes the other way');
-			plot(demoAxes,[0.65 0.65],[0 1],'--','Color',[1 1 1],'LineWidth',4,'HandleVisibility','off');
-			plot(demoAxes,[0.35 0.35],[0 1],'--','Color',[1 1 1],'LineWidth',4,'HandleVisibility','off');
-			plot(demoAxes,NaN,NaN,'--','Color',0.7*[1 1 1],'LineWidth',4,'DisplayName','White: traffic goes the same way');
+			% The white marks are painted one by one, as on a road
+			for thisX = [0.35 0.65]
+				for markStart = 0.03:0.14:0.9
+					patch(demoAxes,thisX+0.004*[-1 1 1 -1],markStart+0.08*[0 0 1 1],[1 1 1],'EdgeColor','none','HandleVisibility','off');
+				end
+			end
+			plot(demoAxes,NaN,NaN,'-','Color',0.7*[1 1 1],'LineWidth',5,'DisplayName','White: traffic goes the same way');
 			for thisX = [0.575 0.725]
 				text(demoAxes,thisX,0.5,'\uparrow','Color','w','FontSize',28,'HorizontalAlignment','center');
 			end

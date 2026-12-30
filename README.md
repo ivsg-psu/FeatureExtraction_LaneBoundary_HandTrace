@@ -130,7 +130,7 @@ To get a local copy up and running follow these simple steps.
 
 3. Run the main code in the root of the folder (script_demo_HandTrace.m), this will download the latest release of each required library, unzip it into a Utilities folder (.\Utilities), and update the MATLAB path to include the Utility locations. The first run needs an internet connection. On later runs, or offline, the newest release already in Utilities is used. To force a fresh install, delete the Utilities folder and run script_demo_HandTrace again.
 4. Confirm it works! If the code works, script_demo_HandTrace runs without errors, then opens a menu of demos in its own window. Click a demo (or type its number) to watch it; the buttons along its bottom step back and forward, pause, and close. Close the menu with its cross button or q.
-5. Trace something. After script_demo_HandTrace has run once, type script_demo_HandTrace_traceOnMap for a live map with tracing menus, or script_demo_HandTrace_traceLines to trace one set of lines.
+5. Trace something. After script_demo_HandTrace has run once, type fcn_HandTrace_openTracingMap for a live map with tracing menus, or use fcn_HandTrace_traceLines to trace one set of lines.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -143,8 +143,8 @@ The following are the top level directories within the repository:
 <ul>
  <li>/Documents folder: Descriptions of the functionality and usage of the various MATLAB functions and scripts in the repository.</li>
  <li>/Data folder: The traces, such as those of the test track (LTITestTrack) and the Reber parking lot (Reber), and the list of features to trace (MenuCategories.txt). Described in Data/README_DATA.md.</li>
- <li>/DemoScripts folder: Demo scripts, named script_demo_HandTrace_(topic). Three play by themselves, from the menu of script_demo_HandTrace; each has an explanation file, Documents/Documentation_HandTrace_DemoExplanation_(topic).md. Two are for tracing on a live map: script_demo_HandTrace_traceOnMap and script_demo_HandTrace_traceLines.</li>
- <li>/DEPRECATED folder: Retired code and lists, kept for reference. It is not on the MATLAB path.</li>
+ <li>/DemoScripts folder: Demo scripts, named script_demo_HandTrace_(topic). They play by themselves, from the menu of script_demo_HandTrace; each has an explanation file, Documents/Documentation_HandTrace_DemoExplanation_(topic).md.</li>
+ <li>/DEPRECATED folder: Older lists of features, kept for reference. It is not on the MATLAB path. (Retired code is in /Functions/DEPRECATED.)</li>
  <li>/Functions folder: The majority of the code for tracing is implemented in this directory. All functions as well as test scripts are provided.</li>
  <li>/Images folder: The pictures of lane marks shown below, and those of the demo explanations (see Images/README_IMAGES.md).</li>
  <li>/Installer folder: The installer that script_demo_HandTrace uses to download the dependencies. It is a verbatim copy from DebugTools.</li>
@@ -369,6 +369,22 @@ Stripes_Painted_WhiteSingleSolid, 0.7*[1 1 1], 5, notRequired, path
 The full list of features is in Data/MenuCategories.txt; lines that start with % are comments. The drawing types are: path, points, patch, aabb (a box), directedPath, directedPathTwoWay and oneSidedSegment.
 
 In the figure, choose a menu and "Show Category", then an entry and "Edit", to click its points on the map. In the "Data" menu, "Save Data" keeps all the traces in one file, and "Load Data" brings them back.
+
+#### fcn_HandTrace_openTracingMap
+
+fcn_HandTrace_openTracingMap opens a satellite map with these menus, ready to trace:
+
+```sh
+fcn_HandTrace_openTracingMap(MapCenter=[40.8637 -77.8345], ZoomLevel=16.5);
+```
+
+#### fcn_HandTrace_traceLines
+
+fcn_HandTrace_traceLines traces one set of lines on a satellite map, starting from the points traced earlier, if there are any. The result goes into a new file with the date and time in its name, so an earlier trace is never overwritten. Data/README_DATA.md lists the files and variables to give it. For example:
+
+```sh
+fcn_HandTrace_traceLines(fullfile('Data','LTITestTrack','stopLines_LTITestTrack.mat'), 'stopLines');
+```
 
 #### fcn_HandTrace_demoPanels, fcn_HandTrace_demoMenu, fcn_HandTrace_demoIcon
 

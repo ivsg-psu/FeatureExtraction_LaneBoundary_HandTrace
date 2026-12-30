@@ -42,7 +42,7 @@ geobasemap satellite
 ## Try this
 
 - Draw a trace that the demo leaves out, `laneMarkings_doubleYellow_marking_LTITestTrack.mat`: add a row for it to `traceTable` at the top of the script.
-- Trace something new with `script_demo_HandTrace_traceLines`, and add its file to `traceTable`.
+- Trace something new with `fcn_HandTrace_traceLines`, and add its file to `traceTable`.
 
 ## Where it is tested
 

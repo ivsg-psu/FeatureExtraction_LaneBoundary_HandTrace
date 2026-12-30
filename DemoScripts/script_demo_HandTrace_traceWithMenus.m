@@ -2,7 +2,7 @@
 % Demo: how to trace a parking lot with the menus that
 % fcn_HandTrace_createMenusFromFile adds to a map. The clicks are prepared
 % in advance, so the demo plays by itself. To do it for real, run
-% script_demo_HandTrace_traceOnMap afterward.
+% fcn_HandTrace_openTracingMap afterward.
 %
 % How to run: first run script_demo_HandTrace from the repo root (it puts
 % this repo's folders on the path), then either choose this demo from its
@@ -24,12 +24,15 @@
 % This script was written on 2026_12_27 by S. Brennan (drafted with Claude)
 % Questions or comments? sbrennan@psu.edu
 %
-% IVSG template: demo script v2.1 (2026-12-22)
+% IVSG template: demo script v2.2 (2026-12-28)
 
 % REVISION HISTORY:
 %
 % 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of the script
+%
+% 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Every number and map axis has its unit (template v1.11, rule 14)
 
 % TO-DO:
 %
@@ -101,7 +104,7 @@ panels = [ ...
 	fcn_INTERNAL_makePanel({'Panel 5: press Enter; the entry''s type is patch, so the outline is closed and filled'}, ...
 	1, secondsPerStep, drawStage(5)); ...
 	fcn_INTERNAL_makePanel({'Panel 6 (summary): the menu Data, Save Data keeps every trace in one file; Load Data brings them back.'; ...
-	'Notice: a trace is a list of points. To try it on a live map: script_demo_HandTrace_traceOnMap'; ...
+	'Notice: a trace is a list of points. To try it on a live map, type: fcn_HandTrace_openTracingMap'; ...
 	['Press the ' char(215) ' button (or q) to end the demo; the arrow keys step back and forward through it.']}, ...
 	1, secondsPerStep, drawStage(6))];
 
@@ -148,7 +151,7 @@ switch stage
 	case 2
 		fcn_INTERNAL_blankPage(demoAxes);
 		lineParts = strtrim(strsplit(sceneData.EntryLine,','));
-		partNames = {'name: underscores make the menus','color','line width','shown from the start?','drawing type'};
+		partNames = {'name: underscores make the menus','color','line width, in points','shown from the start?','drawing type'};
 		text(demoAxes,0.5,0.9,sceneData.EntryLine,'HorizontalAlignment','center','FontName','FixedWidth','FontSize',11,'Interpreter','none');
 		for ith_part = 1:numel(lineParts)
 			partHeight = 0.78 - 0.14*ith_part;
@@ -180,7 +183,7 @@ switch stage
 		mapAxes = fcn_INTERNAL_getMap(demoAxes, 'demoPanels_panelTile', mainBox, clickedLL);
 		if 4 == stage
 			geoplot(mapAxes, clickedLL(1:stepIndex,1), clickedLL(1:stepIndex,2), 'r.-', 'MarkerSize', 25, 'LineWidth', 2);
-			stepLines = {sprintf('Click %.0f of %.0f: latitude %.6f, longitude %.6f', stepIndex, numClicks, clickedLL(stepIndex,:))};
+			stepLines = {sprintf('Click %.0f of %.0f: latitude %.6f deg, longitude %.6f deg', stepIndex, numClicks, clickedLL(stepIndex,:))};
 		else
 			fcn_INTERNAL_drawPatch(mapAxes, clickedLL);
 		end
@@ -194,7 +197,7 @@ switch stage
 			'InnerPosition',[mainBox(1)+0.54*mainBox(3) mainBox(2) 0.46*mainBox(3) mainBox(4)],'Tag','demoPanels_tile');
 		hold(listAxes,'on');
 		fcn_INTERNAL_blankPage(listAxes);
-		text(listAxes,0.05,0.9,'The trace: latitude, longitude','FontWeight','bold');
+		text(listAxes,0.05,0.9,'Latitude [deg], Longitude [deg]','FontWeight','bold');
 		for ith_click = 1:numClicks
 			text(listAxes,0.05,0.9-0.1*ith_click,sprintf('%.0f:  %.6f  %.6f',ith_click,clickedLL(ith_click,:)),'FontName','FixedWidth');
 		end
@@ -220,9 +223,14 @@ if strcmp(mapTag,'demoPanels_panelTile')
 	mapAxes = findall(demoFigure,'Type','geoaxes','Tag',mapTag);
 end
 if isempty(mapAxes)
+	% Room at the left for the latitudes and their label
+	mapBox = mapBox + [0.08 0 -0.08 0];
 	mapAxes = geoaxes(demoFigure,'Units','normalized','InnerPosition',mapBox,'Basemap','none','Tag',mapTag);
 	hold(mapAxes,'on'); % without hold, geoplot resets the axes and its Tag
 	geobasemap(mapAxes,'satellite');
+	mapAxes.LatitudeLabel.String = 'Latitude [deg]';
+	mapAxes.LongitudeLabel.String = 'Longitude [deg]';
+	mapAxes.TickLabelFormat = '-dd'; % decimal degrees, as in the list of points
 	roomAround = 0.2*(max(pointsLL,[],1) - min(pointsLL,[],1));
 	lowLimits = min(pointsLL,[],1) - roomAround;
 	highLimits = max(pointsLL,[],1) + roomAround;

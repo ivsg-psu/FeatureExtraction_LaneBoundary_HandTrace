@@ -74,6 +74,9 @@ function iconImage = fcn_HandTrace_demoIcon(iconName, options)
 % 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - copied into HandTrace from Templates release Templates_2026_12_24b, and
 %   % renamed. No other change.
+%
+% 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - copied again, from Templates release Templates_2026_12_28
 
 % TO-DO:
 %

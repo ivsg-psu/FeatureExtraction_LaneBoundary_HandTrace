@@ -9,13 +9,13 @@
 % sbrennan@psu.edu or Jaime Rodriguez at jrodriguezs.5@alumni.unav.es
 %
 % IVSG template: main demo v1.9 (2026-12-23)
-% IVSG template release: v1.10 (2026-12-24)
+% IVSG template release: v1.11 (2026-12-28)
 %
 % The purpose of the code is to allow the user to "trace" lane markings on
 % a map very quickly. The menu at the end shows demos that play by
 % themselves. To trace on a live map, run one of these afterward:
-%       script_demo_HandTrace_traceOnMap    (menus, one per road feature)
-%       script_demo_HandTrace_traceLines    (one set of lines)
+%       fcn_HandTrace_openTracingMap    (menus, one per road feature)
+%       fcn_HandTrace_traceLines        (one set of lines; see its help)
 
 % REVISION HISTORY:
 %
@@ -40,18 +40,21 @@
 %   % * Every drawing type can be edited, shown, saved and loaded
 %   % * Save Data, Load Data and Edit use the figure whose menu was clicked
 % - The list of road features is one file, Data/MenuCategories.txt
-% - A new trace is saved in a new file, never over an earlier one
-% - Retired fcn_HandTrace_traceEachCategory (moved to the DEPRECATED folder)
-% - Moved the repo to template v1.10: the standard install (bootstrap
-%   % v1.8), dependencies.json, a demo menu, and demos in DemoScripts
+% - Retired fcn_HandTrace_traceEachCategory (now in Functions/DEPRECATED)
+% - Moved to template v1.10: standard install, demo menu, demos as panels
+%
+% 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Two functions for live tracing, made from the old demo's sections:
+%   % * fcn_HandTrace_openTracingMap: a map with the tracing menus
+%   % * fcn_HandTrace_traceLines: one set of lines, saved in a new file,
+%   %   % never over an earlier one
+% - Load Data opens the menus as they were saved; hiding a menu hides all in it
+% - Moved to template v1.11
 
 % TO-DO:
 %
 % 2026_02_17 by Sean Brennan, sbrennan@psu.edu
 % - Need way to compare maps
-% - Turn script_demo_HandTrace_traceLines into a function with name-value
-%   % inputs: MapCenter, ZoomLevel, SaveFileName, LoadFileName,
-%   % FlagMergeLoadIntoSave, MarkerColor, Marker
 %
 % 2026_04_21 by Sean Brennan, sbrennan@psu.edu
 % - make sure our lane marking list is complete (USA, EU, etc.)

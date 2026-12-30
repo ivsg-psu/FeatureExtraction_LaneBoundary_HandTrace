@@ -87,6 +87,18 @@ function fcn_HandTrace_createMenusFromFile(filename, figHandle)
 %   % trace could be drawn in it, or a file named after its map.
 % - Moved to the function template v1.2: header, input checks with MATLAB's
 %   % own functions, debug section. No change to the inputs.
+%
+% 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Inner functions are all named fcn_INTERNAL_... (template v1.11). No
+%   % change to what the function does.
+% - Load Data no longer warns about links to an older version of this
+%   % function; they are not used
+% - Load Data opens the menus that were open when the session was saved.
+%   % Before, they were all closed, and the traces in them hard to find.
+% - Hiding a menu hides the traces at every level under it. Before, those two
+%   % levels down stayed on the map.
+% - "Show on Figure" and "Hide on Figure" always say what choosing them does.
+%   % Before, each Edit switched the words.
 
 % TO-DO:
 %
@@ -178,6 +190,20 @@ set(figHandle,'UserData',menuStruct);
 % Draw results
 fcn_INTERNAL_drawDataOntoPlot(figHandle, [], [], false)
 
+%% Plot the results (for debugging)?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____       _
+%  |  __ \     | |
+%  | |  | | ___| |__  _   _  __ _
+%  | |  | |/ _ \ '_ \| | | |/ _` |
+%  | |__| |  __/ |_) | |_| | (_| |
+%  |_____/ \___|_.__/ \__,_|\__, |
+%                            __/ |
+%                           |___/
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Nothing more to plot: the menus are in the figure already
+
 if flag_do_debug
     fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
 end
@@ -228,11 +254,11 @@ end
 if flagSubmenusExist
     % Add toggle buttons
     handleShowOnFig = uimenu(childHandle, 'Text', 'Show Category', ...  % 		% 'Checked', 'on', ...
-        'MenuSelectedFcn', @toggleShowInfo, 'UserData', fullKey);
+        'MenuSelectedFcn', @fcn_INTERNAL_toggleShowInfo, 'UserData', fullKey);
 else
     % Add toggle buttons
     handleShowOnFig = uimenu(childHandle, 'Text', 'Show on Figure', ... % 		'Checked', 'on', ...
-        'MenuSelectedFcn', @toggleShowInfo, 'UserData', fullKey);
+        'MenuSelectedFcn', @fcn_INTERNAL_toggleShowInfo, 'UserData', fullKey);
 
     handleEdit = uimenu(childHandle, 'Text', 'Edit', ...
         'Callback', @(src,event) fcn_INTERNAL_updateData(src, event, fullKey));
@@ -263,8 +289,8 @@ outputStruct.(childText).selfDataHandleToDataPlot = fcn_plotRoad_plotLL([nan nan
 
 end % Ends fcn_INTERNAL_addMenuInfo
 
-%% toggleShowInfo
-function toggleShowInfo(src, ~)
+%% fcn_INTERNAL_toggleShowInfo
+function fcn_INTERNAL_toggleShowInfo(src, ~)
 % Toggle the Checked property and the local state
 % if strcmp(src.Checked, 'on')
 %     src.Checked = 'off';
@@ -313,7 +339,7 @@ fcn_INTERNAL_saveDataIntoFigure(figHandle, newSubStructure, parts)
 
 % Redraw the plot
 fcn_INTERNAL_drawDataOntoPlot(src, [], [], false)
-end % Ends toggleShowInfo
+end % Ends fcn_INTERNAL_toggleShowInfo
 
 
 %% fcn_INTERNAL_flipMenuText
@@ -329,8 +355,41 @@ end
 set(src,'Text',newNameString);
 end % Ends fcn_INTERNAL_flipMenuText
 
+%% fcn_INTERNAL_setMenuText
+function fcn_INTERNAL_setMenuText(menuHandle, flagIsShown)
+% Makes a "Show ..." menu item say what choosing it will do: "Hide ..." when
+% its entry is shown now, "Show ..." when it is hidden
+if flagIsShown
+	menuHandle.Text = replace(menuHandle.Text,'Show','Hide');
+else
+	menuHandle.Text = replace(menuHandle.Text,'Hide','Show');
+end
+end % Ends fcn_INTERNAL_setMenuText
+
+%% fcn_INTERNAL_entriesUnder
+function entryNames = fcn_INTERNAL_entriesUnder(thisStructure)
+% Names of the menu entries directly under this one ({} for the lowest level)
+entryNames = fieldnames(thisStructure);
+entryNames = entryNames(structfun(@isstruct,thisStructure));
+end % Ends fcn_INTERNAL_entriesUnder
+
 %% fcn_INTERNAL_showOrHideStructure
 function thisStructure = fcn_INTERNAL_showOrHideStructure(thisStructure,flagShowInfo, flagThisIsMainMenu)
+% Shows or hides one menu entry and its trace. Hiding an entry also hides
+% every entry underneath it. Showing one does not: the entries underneath
+% appear when its own "Show Category" is chosen.
+entryNames = fcn_INTERNAL_entriesUnder(thisStructure);
+if ~flagThisIsMainMenu
+	if isempty(entryNames) || ~flagShowInfo
+		fcn_INTERNAL_setMenuText(thisStructure.selfHandleShowOnFig, flagShowInfo);
+	end
+	if ~flagShowInfo
+		for ith_entry = 1:length(entryNames)
+			thisStructure.(entryNames{ith_entry}) = fcn_INTERNAL_showOrHideStructure(thisStructure.(entryNames{ith_entry}), false, false);
+		end
+	end
+end
+
 if flagShowInfo
 	if ~flagThisIsMainMenu
 		% Turn the menu on
@@ -421,8 +480,8 @@ fcn_INTERNAL_setPlot(newPlotHandle,'Color',newSubStructure.selfColor);
 fcn_INTERNAL_setPlot(newPlotHandle,'LineWidth',newSubStructure.selfSize);
 newSubStructure.selfDataFlagDataHasChanged = true;
 
-% Change the menu
-flagShowInfo = fcn_INTERNAL_flipMenuText(src.Parent.Children(3)); %#ok<NASGU>
+% Change the menu: the trace is shown now
+fcn_INTERNAL_setMenuText(newSubStructure.selfHandleShowOnFig, true);
 
 % Save results back into figure
 newSubStructure.selfData = newSelfData;
@@ -431,7 +490,7 @@ fcn_INTERNAL_saveDataIntoFigure(figHandle, newSubStructure, parts)
 % Redraw the plot
 fcn_INTERNAL_drawDataOntoPlot(src, event, fullKey, false)
 
-end
+end % Ends fcn_INTERNAL_updateData
 
 %% fcn_INTERNAL_showExamples
 function  fcn_INTERNAL_showExamples(src, event, fullKey) %#ok<INUSD>
@@ -444,7 +503,7 @@ listing = dir(fullSearchPath);
 
 fcn_INTERNAL_tileImages(listing, 'MaxCols', 5, 'Title', filePrefix);
 
-end
+end % Ends fcn_INTERNAL_showExamples
 
 
 %% fcn_INTERNAL_drawDataOntoPlot
@@ -565,9 +624,9 @@ end
 nodes = {}; edges = {};
 visited = containers.Map(); % to avoid duplicate nodes if same path revisited
 
-recurse(rootName, s);
+fcn_INTERNAL_recurse(rootName, s);
 
-    function recurse(path, val)
+    function fcn_INTERNAL_recurse(path, val)
         % record node
         if ~isKey(visited, path)
             visited(path) = true;
@@ -595,11 +654,11 @@ recurse(rootName, s);
                 catch
                     fldVal = []; % safe fallback
                 end
-                recurse(childPath, fldVal);
+                fcn_INTERNAL_recurse(childPath, fldVal);
             end
         end
-    end
-end
+    end % Ends fcn_INTERNAL_recurse
+end % Ends fcn_INTERNAL_structHierarchy
 
 %% fcn_INTERNAL_saveDataIntoFigure
 function fcn_INTERNAL_saveDataIntoFigure(figHandle, newSubStructure, parts)
@@ -723,8 +782,8 @@ ymax = max(lat); % Northernmost
 xmax = max(lon); % Easternmost
 
 % 2. Helper function to format an individual coordinate with its direction
-formatLat = @(v) sprintf('%.8f%s', abs(v), char(sprintf('%s', fnc_INTERNAL_ternary(v >= 0, 'N', 'S'))));
-formatLon = @(v) sprintf('%.8f%s', abs(v), char(sprintf('%s', fnc_INTERNAL_ternary(v >= 0, 'E', 'W'))));
+formatLat = @(v) sprintf('%.8f%s', abs(v), char(sprintf('%s', fcn_INTERNAL_ternary(v >= 0, 'N', 'S'))));
+formatLon = @(v) sprintf('%.8f%s', abs(v), char(sprintf('%s', fcn_INTERNAL_ternary(v >= 0, 'E', 'W'))));
 
 % 3. Clean up the extension formatting
 if ~startsWith(extension, '.')
@@ -736,11 +795,11 @@ filename = sprintf('%s_%s_%s_%s_%s%s', ...
 	formatLat(ymin), formatLon(xmin), formatLat(ymax), formatLon(xmax), stringZoomLevel, extension);
 end % Ends fcn_INTERNAL_makeBBoxFilename
 
-%% fnc_INTERNAL_ternary
-function out = fnc_INTERNAL_ternary(condition, trueVal, falseVal)
+%% fcn_INTERNAL_ternary
+function out = fcn_INTERNAL_ternary(condition, trueVal, falseVal)
 % Inline helper function to mimic standard ternary operators
 if condition, out = trueVal; else, out = falseVal; end
-end % Ends fnc_INTERNAL_ternary
+end % Ends fcn_INTERNAL_ternary
 
 
 %% fcn_INTERNAL_fileLoad
@@ -773,8 +832,14 @@ if strcmpi(choice,'yes')
 
 
 
-        % Load the data
+        % Load the data. The file also holds the menu items of the session
+        % that saved it, with links to that version of this function. They
+        % are not used (the menus are made anew below), so MATLAB's warning
+        % that it cannot find an old link is turned off while loading.
+		warningState = warning('off','MATLAB:dispatcher:UnresolvedFunctionHandle');
+		restoreWarning = onCleanup(@() warning(warningState));
 		load(fullfile(path, file), 'menuStruct'); % specify variables to save
+		clear restoreWarning
 		fprintf('Loaded data from %s\n', fullfile(path, file));
 
 		% Delete old menu options and delete all existing plots
@@ -851,6 +916,24 @@ for ith_field = 1:length(allFields)
 		newEntry.selfData = savedEntry.selfData;
 		newEntry.selfDataFlagDataHasChanged = true;
 		newEntry.selfDataHandleToDataPlot = newPlotHandle;
+
+		% Open the menu if it was open when the session was saved: then the
+		% entries underneath it were visible. An entry at the lowest level
+		% says whether its trace is shown.
+		entryNames = fcn_INTERNAL_entriesUnder(savedEntry);
+		if isempty(entryNames)
+			fcn_INTERNAL_setMenuText(newEntry.selfHandleShowOnFig, savedEntry.selfIsVisible);
+		else
+			flagWasOpen = any(cellfun(@(name) logical(savedEntry.(name).selfIsVisible), entryNames));
+			fcn_INTERNAL_setMenuText(newEntry.selfHandleShowOnFig, flagWasOpen);
+			if flagWasOpen
+				for ith_entry = 1:length(entryNames)
+					if isfield(newEntry,entryNames{ith_entry})
+						set(newEntry.(entryNames{ith_entry}).selfHandle,'Visible','on');
+					end
+				end
+			end
+		end
 
 		% Do the same for the entries underneath this one
 		newStruct.(thisField) = fcn_INTERNAL_restoreSavedEntries(newEntry, savedEntry, figHandle);
