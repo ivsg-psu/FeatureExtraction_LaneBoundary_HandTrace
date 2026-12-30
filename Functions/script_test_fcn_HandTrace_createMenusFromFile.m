@@ -39,6 +39,7 @@
 %   % without a warning
 % - Added test case 20007: the menus say what is shown, also after loading
 % - Added test case 20008: the map library is never given NaN
+% - Test case 20002 gives a box five points, as GetUserInputPath now does
 
 
 % TO-DO:
@@ -259,8 +260,12 @@ for ith_type = 1:length(drawingTypes)
 
 	% The stand-in for the map clicks returns these points
 	clickedPoints = fourPoints;
-	if any(strcmp(thisType,{'aabb','oneSidedSegment'}))
+	if strcmp(thisType,'oneSidedSegment')
 		clickedPoints = fourPoints([1 3],:);
+	elseif strcmp(thisType,'aabb')
+		% A box comes back as its four corners, with the first one repeated
+		% (GetUserInputPath releases after v2026_06_27)
+		clickedPoints = fourPoints([1 2 3 4 1],:);
 	end
 	setappdata(groot,'HandTraceTestClickedPoints',clickedPoints);
 

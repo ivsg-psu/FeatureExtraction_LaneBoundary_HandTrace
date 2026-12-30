@@ -449,7 +449,37 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ## Release notes
 
-This code is still in development (alpha testing). There has been no release yet. The notes of the first one are being written in the revision history of script_demo_HandTrace.m, and move here when it is made.
+Releases are listed newest first. This code is still in development (alpha testing).
+
+### HandTrace_2026_12_30: first release
+
+Trace road features on a satellite map from menus, save the traces, and get all of them back when loading.
+
+What's new:
+
+* **Live tracing in one command.** fcn_HandTrace_openTracingMap opens a satellite map with the tracing menus. fcn_HandTrace_traceLines traces one set of lines and saves it in a new file, never over an earlier one.
+* **One list of road features,** Data/MenuCategories.txt, with 352 features, paved intersections included.
+* **Three demos that play by themselves,** in a menu that script_demo_HandTrace opens.
+* **Standard install.** The libraries are listed in dependencies.json, and script_demo_HandTrace installs their latest releases.
+
+Fixed, compared with the code before this release:
+
+* **Load Data brings back every trace.** Before, only the entries directly under a top menu came back.
+* **Every drawing type can be edited, shown, saved and loaded.** Before, editing a patch or a two-way directed path stopped with an error.
+* **The menus use their own figure.** With two maps open, a trace could be drawn in the wrong one.
+* **The menus say what is shown,** also after loading, and hiding a menu hides everything in it.
+* **The menus open in an empty figure.** With the released PlotRoad library, fcn_HandTrace_createMenusFromFile stopped with an error unless the figure held a map already.
+
+Known limits:
+
+* A directedPathTwoWay entry is drawn like a one-way path, since the drawing library has no two-way type.
+* Filled areas on a map need the Mapping Toolbox.
+
+What may break:
+
+* fcn_HandTrace_traceEachCategory is retired. It is kept in Functions/DEPRECATED and no longer maintained; use fcn_HandTrace_openTracingMap.
+* Five trace files that held no points were removed from the Data folder. Data/README_DATA.md lists the files that hold the traces.
+* The format of the saved files is unchanged: each trace is N x 2, latitude then longitude, in degrees.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 

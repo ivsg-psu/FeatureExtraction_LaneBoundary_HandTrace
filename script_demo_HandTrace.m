@@ -22,8 +22,7 @@
 % Releases before the one in progress are one line each; their full notes
 % are in README.md, "Release notes". The release in progress is written in
 % full below. At release time, CUT its entry (not copy) into README.md,
-% "Release notes", and leave one line here in its place. (This repo has had
-% no release yet, so every entry is still in full.)
+% "Release notes", and leave one line here in its place.
 %
 % 2026_02_17 by Sean Brennan, sbrennan@psu.edu and Jaime Rodriguez, jrodriguezs.5@alumni.unav.es
 % - Started the repo
@@ -34,22 +33,8 @@
 % 2026_06_12 by Sean Brennan, sbrennan@psu.edu
 % - Added automatic menu loading
 %
-% 2026_12_27 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - In fcn_HandTrace_createMenusFromFile
-%   % * Load Data brings back the traces of every menu level
-%   % * Every drawing type can be edited, shown, saved and loaded
-%   % * Save Data, Load Data and Edit use the figure whose menu was clicked
-% - The list of road features is one file, Data/MenuCategories.txt
-% - Retired fcn_HandTrace_traceEachCategory (now in Functions/DEPRECATED)
-% - Moved to template v1.10: standard install, demo menu, demos as panels
-%
 % 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - Two functions for live tracing, made from the old demo's sections:
-%   % * fcn_HandTrace_openTracingMap: a map with the tracing menus
-%   % * fcn_HandTrace_traceLines: one set of lines, saved in a new file,
-%   %   % never over an earlier one
-% - Load Data opens the menus as they were saved; hiding a menu hides all in it
-% - Moved to template v1.11
+% - First release, HandTrace_2026_12_30: see README.md, "Release notes"
 
 % TO-DO:
 %

@@ -70,3 +70,8 @@ Affects: W014, README.md, Data/README_DATA.md, T001.
 HandTrace's agent may run the repo's installer once, hidden, after writing down the installed versions and checking that nothing in `Utilities/` was changed by hand; a changed file means stop and tell the Kit.  ← Q009 (the installer half)
 Why: not given.
 Affects: W013. One changed file was found, so the installer has not run (Q010).
+
+## D012 · 2026-12-30 15:43 ET (about) · Sean Brennan (relayed by the Kit, its Q429)
+The installer may run once although it deletes the hand-changed `fcn_plotRoad_plotLL.m`; the kept copy stays, and the PlotRoad repo is told by a request.  ← Q010
+Why: not given.
+Affects: W013, W015. Done the same day, about 4:33 PM.

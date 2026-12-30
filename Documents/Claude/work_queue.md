@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2026-12-30)
-Next IDs: Q011 · S001 · W015 · D012 · T002 · B009 · L001 · R001
+Next IDs: Q012 · S001 · W017 · D013 · T002 · B009 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -15,40 +15,38 @@ Next IDs: Q011 · S001 · W015 · D012 · T002 · B009 · L001 · R001
 - **GetUserInputPath**: the library that takes the user's clicks and draws the traces.
 
 ## Priorities
-*As of: 2026-12-30 15:42*
+*As of: 2026-12-30 16:54*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
 ### #1 HandTrace has its first release
-*The code follows template v1.11 and passes its hidden tests. Left: one real install with the newest libraries, CLAUDE.md, and Sean's own look at the demos and at tracing on a real map.*
+*The code follows template v1.11, passes its hidden tests with the newest libraries, and holds its release notes. Left: a clean install, CLAUDE.md, and Sean's own look at the demos and at tracing on a real map.*
 - **Status:** Waiting
 - **Goal:** G2
 - **What:** The last checks, then one merge and one release that hold everything known.
 - **Why:** `main` still loses traces when loading, and the lab gets no release with a known issue.
-- **How:** The installer once and the tests again; CLAUDE.md as W012 lists; T001; then skill merge-and-release.
+- **How:** A clean install (W016); CLAUDE.md as W012 lists; T001; then the merge and the release by skill merge-and-release.
 - **Then:** Sean merges and releases.
 - **Next by:** Sean
-- **Next:** Answer Q010 and Q009, then do T001.
+- **Next:** Do T001, and answer Q009 and Q011.
 - **Sean's part:** Light: two answers, and T001 (about 8 minutes)
-- **Duration:** Claude 30 min, Sean 10 min
-- **Can start:** when Q010 is answered
-- **Waits on:** Sean's answers to Q010 (the installer) and Q009 (CLAUDE.md)
-- **As of:** 2026-12-30 15:42
+- **Can start:** now
+- **Waits on:** Sean's answers to Q009 (CLAUDE.md) and Q011 (clean install)
+- **As of:** 2026-12-30 16:54
 - **W-items:**
-  - W013 (Claude, waiting): the repo is tested with a real install of the newest libraries; Resumes when: Q010 is answered
-  - W012 (Claude, waiting): CLAUDE.md matches the code; Resumes when: Q009 is answered, in this repo's own chat
   - T001 (Sean, light): the demos and the live tracing feel right
-  - W008 (Claude, waiting): the menu tool's test passes with the next GetUserInputPath release; Resumes when: a release newer than v2026_06_27 is installed (part of W013, if it is out)
+  - W012 (Claude, waiting): CLAUDE.md matches the code; Resumes when: Q009 is answered, in this repo's own chat
+  - W016 (Claude, waiting): a copy of the repo installs into an empty folder without PathClassLibrary in its own list, and its demo runs; Resumes when: Q011 is answered
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - **Q009**, its open half (the installer half was answered yes, D011): May Claude update CLAUDE.md, so that the project's rules match the repaired code? The proposed lines are in the chat of 2026-12-30. (A) Yes. (B) Not now.
-- **Q010** (asked by the Kit): One library file in HandTrace's `Utilities/` was changed by hand on 2026-06-26, `fcn_plotRoad_plotLL.m` of PlotRoad v2026_02_23, most likely by Sean, to accept an empty trace. The installer would delete it. May it run anyway? (A) Yes: an exact copy is kept in Claude's work folder, HandTrace no longer needs the change, and Claude tells the PlotRoad repo about it by a request. (B) Yes, and forget the change: no request. (C) No: Sean looks at the file first.
+- **Q011** (asked by the Kit): May Claude run HandTrace's installer in a copy of the repo in an empty temporary folder, to test what a new user gets? It downloads the libraries again (about 130 MB seen on 2026-12-30, plus GPSClass) and changes nothing in the repo. In the copy, PathClassLibrary is taken off HandTrace's own list, since HandTrace never calls it and GetUserInputPath now asks for it itself. (A) Yes; if the copy works, PathClassLibrary leaves the real list too. (B) Yes, but the list stays as it is. (C) No: release without this test, and say so in the request.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- **T001** (8 minutes): do the demos and the live tracing feel right? Best after Q010. In MATLAB, in the repo folder:
+- **T001** (8 minutes): do the demos and the live tracing feel right? In MATLAB, in the repo folder, online (the first run may download GPSClass):
   - Run `script_demo_HandTrace` (5 minutes); a menu of three demos opens. Judge each demo: is it clear and well paced? In demos 2 and 3: are the satellite maps sharp enough, can the colored lines be told apart on them, and is the parking lot in panel 5 of demo 3 filled? (Hidden runs draw neither maps nor fills.)
   - Then type `fcn_HandTrace_openTracingMap` (3 minutes). Trace Regions, Paved, ParkingLot as demo 3 showed; then Data, Save Data; then Data, Load Data with that file. Judge: does the trace look the same after loading, and are the menus easy to follow?
 
@@ -63,12 +61,18 @@ Next IDs: Q011 · S001 · W015 · D012 · T002 · B009 · L001 · R001
 ## Item notes
 *Longer records of cards, by ID, when a card would grow too long.*
 - **W012**: out of date in CLAUDE.md: the state paragraph, Commands (demo menu, demos, live tools), Layout (`DemoScripts/`, `Data/MenuCategories.txt`, `DEPRECATED/`, `Functions/DEPRECATED/`; no `Releases/`, no `exampleMenuCallbacks.m` in the root), Single sources (one feature list; `dependencies.json`), units (confirmed: latitude, longitude in degrees, D003), Related repos (no public repo calls HandTrace, W010), and the Gotchas about the demo saving over a tracked file and about the retired tool's test. The update was asked by another session, so it waits for Sean's own yes.
-- **W013, libraries installed on 2026-12-30, before any install:** DebugTools_v2026_04_18 (118 files), GetUserInputPath_v2026_06_27 (26), PathClass_v2026_06_01 (373), PlotRoad_v2026_02_23 (89). Every file has its release's date, except `fcn_plotRoad_plotLL.m`: 2026-06-26 16:31. What was changed is inferred, since the released file is not on this computer: lines 277 to 286 accept a first point of NaN. The copy: `Project_HandTrace\backups\2026_12_30_handChanged_PlotRoad_v2026_02_23\`. The installer was not run.
-- **W013**: the move to v1.10 was done as in migration_change_list_2026-12-27.md. PathClassLibrary stays in dependencies.json until GetUserInputPath has a release with its own dependencies.json; RepoCensus agrees (its receipt, 2026-12-28).
+- **W013, libraries installed on 2026-12-30, before any install:** DebugTools_v2026_04_18 (118 files), GetUserInputPath_v2026_06_27 (26), PathClass_v2026_06_01 (373), PlotRoad_v2026_02_23 (89). Every file has its release's date, except `fcn_plotRoad_plotLL.m`: 2026-06-26 16:31. What was changed is inferred, since the released file is not on this computer: lines 283 to 285 set the map's center only when a real point exists. The copy: `Project_HandTrace\backups\2026_12_30_handChanged_PlotRoad_v2026_02_23\`.
+- **W013, after the install (about 4:33 PM, hidden, no error):** DebugTools_2026_12_24, GetUserInputPath_v2026_12_26, PathClass_v2026_12_27, PlotRoad_v2026_12_24. GPSClass, which PlotRoad lists, was not installed, and no installedFrom.txt was written. Cause, from reading the code: the demo ran the installer of the DebugTools then in Utilities (v2026_04_18), which does not read the libraries' own lists; the next online run uses the new one. Until then an offline run would stop, since the new installer finds libraries by installedFrom.txt. The tests pass without GPSClass.
+- **W013, a slip:** at about 4:42 PM a test of the main demo on a copy in the temp folder called the real installer again, by a mistake in the test script. It stopped at its first library with an error; its output shows no download and no removal, and the repo was not touched. The test script now keeps the libraries outside the copy, so the stand-in installer is used.
+- **W016**: GetUserInputPath_v2026_12_26 has its own dependencies.json, which names PathClass, so the reason to keep PathClassLibrary in this repo's list is gone (RepoCensus' receipt, 2026-12-28). The release check of DebugTools warns about it. It stays until a clean install shows that the library still arrives.
+- **W013**: the move to v1.10 was done as in migration_change_list_2026-12-27.md.
 - **Kept as they are, by choice, for the release notes:** `directedPathTwoWay` entries are drawn like one-way paths, since the drawing library has no two-way type. Two old wishes stay in the main demo's TO-DO: a way to compare maps, and a check that the list of lane markings is complete (USA, EU).
 
 ## Finished (newest first)
-- 2026-12-30 B008: the menu tool gave the map library an empty trace, `[nan nan]`, for every menu entry. That worked on this computer only because the library file had been changed by hand; whether the released file fails on it was not tested. Fix: the tool draws its empty traces itself. Guard: test case 20008 (failed before the fix, passes after).
+- 2026-12-30 W013: tested with the newest libraries, installed by the real installer (D012): 155 of 155 parts, as before; DebugTools' release check on a copy, 155 of 155 sections, one warning (W016). The main demo's notes are cut into README.md, "Release notes".
+- 2026-12-30 W008: the menu tool's test passes with GetUserInputPath_v2026_12_26. Test case 20002 now gives a box five points, as that release does; the two real sessions with a two-point box still load.
+- 2026-12-30 W015: the PlotRoad repo is asked to accept a new map with only NaN points (request sent; HandTrace does not wait for it).
+- 2026-12-30 B008: the menu tool gave the map library an empty trace, `[nan nan]`, for every menu entry. Tested on 2026-12-30 with PlotRoad_v2026_12_24: the old tool, as on `main`, stops with "Expected MapCenter to be of size 1x2" in a figure without a map, and works in a figure that has one. Fix: the tool draws its empty traces itself. Guard: test case 20008 (failed before the fix, passes after).
 - 2026-12-30 W014: template v1.11: demos with solid lines and units, retired code in `Functions/DEPRECATED/`, the live tools as functions with tests (D010), and every point the template check raised.
 - 2026-12-30 B005: "Show on Figure" and "Hide on Figure" switched words at each Edit. B006: after loading, all menus were closed; now those open when saved are open. B007: hiding a top menu left the traces two levels down on the map. Guard: test case 20007 (it failed at B005 before the fix; B006 was seen in earlier runs, B007 was only read in the old code).
 - 2026-12-30 W010: no other public repo calls HandTrace or reads its files (RepoCensus' receipt of 2026-12-28; 82 public repos searched; 207 private or unconfirmed copies not searched). The file format is unchanged, and `fcn_HandTrace_createMenusFromFile` takes the same inputs as before.
