@@ -123,6 +123,7 @@ Vehicle automation, perception, path planning, and task management functions, al
 
 * The sources allowed here are all "non-vehicle" map sources, such as aerial pictures. They represent what a vehicle might have available before it enters an environment.
 * Objects that are clearly semi-static, such as parked vehicles, are left out on purpose, even if they appear in the picture.
+* Painted markings are labeled where they are, even where a vehicle could not follow them. They are strong suggestions of where vehicles drive, not requirements: markings are sometimes in error, or not feasible for vehicle motion. So vehicle paths are never forced onto the markings.
 
 ### What the Code Does Today
 

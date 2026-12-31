@@ -150,3 +150,8 @@ Mock-ups: all ideas as pictures first; the two or three that Sean picks are then
 Reference lines, a direction and not yet a decision:  ← Q020 "This may require a THINK session, but Sean's thoughts are to first ID probable travel areas and their likely allowances for lanes (this is particularly important for parking lots). Then, from these, ID probable lane areas. Then, using these, identify probable turning areas and junctions. One way to do "probable", run a simple kinematic simulation of a simple passenger vehicle using either parking lot maneuvers or a driver model, to ID likely paths that the vehicle would follow. Then, using path tool, ID where these simulated driving events tend to designate intersection/junction start/end locations, lane areas, etc. Once these "rough" concepts are found, then associate road reference line with these that enforce smoothness."
 Why: as quoted.
 Affects: W021, Documents/Documentation_HandTrace_guidedLabeling.md, sections 4 and 6.
+
+## D020 · 2026-12-31 08:37 ET · Sean Brennan (in this repo's own chat)
+On Claude's sentence "On a marked road, the paint decides": "let's be careful about this assumption. Sean's experience with vehicle automation is that sometimes the painted lines are not feasible for vehicle motion. It doesn't mean that they shouldn't be marked in a labeled map, but forcing vehicle motions onto the markings will not work in all cases. In other words: markings are strong suggestions, but cannot be treated as requirements because markings themselves sometimes are in error."
+Why: as quoted.
+Affects: README.md ("What Is Labeled, and What Is Not"), W021, W020, Documents/Documentation_HandTrace_guidedLabeling.md, sections 2, 3 and 6.

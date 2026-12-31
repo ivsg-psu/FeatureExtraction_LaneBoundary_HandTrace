@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2026-12-31)
-Next IDs: Q023 · S001 · W023 · D020 · T002 · B009 · L002 · R001
+Next IDs: Q023 · S001 · W023 · D021 · T002 · B009 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals

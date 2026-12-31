@@ -1,5 +1,5 @@
 # Handoff — 2026-12-31 08:26 ET
-Was doing: W021, the layout of a guided labeling interface. Sean gave the purpose and direction of the repo on 2026-12-31, 8:12 AM: read README.md, "About The Project", and D016 to D019 first. Claude asks questions in small groups; Q013 to Q021 are answered.
+Was doing: W021, the layout of a guided labeling interface. Sean gave the purpose and direction of the repo on 2026-12-31, 8:12 AM: read README.md, "About The Project", and D016 to D020 first. Claude asks questions in small groups; Q013 to Q021 are answered.
 Files touched (uncommitted): none of Claude's after the last commit (see git log). In Data/, a session file made on 2026-12-30 (40.79379134N_..._21.000.mat) is not Claude's and is left uncommitted.
 Running now: nothing
 Next step: Sean's answer to Q022 (Think session now, or more questions first); then 5 to 10 mock-ups of the same task, as pictures. Nothing is built before the Think session. Its topic is in Documents/Documentation_HandTrace_guidedLabeling.md, section 6.
