@@ -22,7 +22,7 @@ Search for this, and you will find!
 </pre>
 
   <p align="center">
-    The purpose of FeatureExtraction_LaneBoundary_HandTrace is to manually trace and extract lane boundary geometries from a reference map or test track environment in order to generate structured lane marking data for simulation, visualization, and validation purposes.
+    The purpose of FeatureExtraction_LaneBoundary_HandTrace is to help a person label an area, given an overhead map picture of it, for use by vehicle automation, perception, path planning, and task management functions outside this repo.
     <br />
     <!-- a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation"><strong>Explore the docs »</strong></a>
     <br />
@@ -41,6 +41,12 @@ Search for this, and you will find!
   <ol>
     <li>
       <a href="#about-the-project">About the Project</a>
+      <ul>
+        <li><a href="#what-the-labels-are-for">What the Labels Are For</a></li>
+        <li><a href="#what-is-labeled-and-what-is-not">What Is Labeled, and What Is Not</a></li>
+        <li><a href="#what-the-code-does-today">What the Code Does Today</a></li>
+        <li><a href="#where-the-project-is-going">Where the Project Is Going</a></li>
+      </ul>
     </li>
     <li>
       <a href="#getting-started">Getting Started</a>
@@ -101,13 +107,66 @@ Search for this, and you will find!
 
 <!--[![Product Name Screen Shot][product-screenshot]](https://example.com)-->
 
-This code lets a person trace lane markings on a satellite map very quickly, by clicking points on the map in MATLAB. Other road features can be traced the same way: parking spaces, regions, barriers, signs, zones and more. The traces can be saved, loaded again later, and corrected. So far, tracing has started at the Penn State test track and the Reber parking lot; neither is complete. Those traces are in the Data folder.
+This repo assists a person in labeling an area, given an overhead map picture of it. The output is a fully or partially labeled environment that other repos can read and use.
+
+The labeling is called "hand" labeling because that is how it started. The goal is to move toward automated tools, and tools that assist the user (see [Where the Project Is Going](#where-the-project-is-going)).
+
+### What the Labels Are For
+
+Vehicle automation, perception, path planning, and task management functions, all of them outside this repo. Examples:
+
+* Combining the labels with LIDAR data measured from a vehicle: to align the two, to detect changes in the map, to identify objects that block the view (such as parked vehicles), and to identify likely objects that are in the LIDAR view but not in the map view.
+* Building and testing algorithms that make HD maps.
+* Generating keep-out or keep-in zones for robotic systems.
+
+### What Is Labeled, and What Is Not
+
+* The sources allowed here are all "non-vehicle" map sources, such as aerial pictures. They represent what a vehicle might have available before it enters an environment.
+* Objects that are clearly semi-static, such as parked vehicles, are left out on purpose, even if they appear in the picture.
+
+### What the Code Does Today
+
+This code lets a person trace lane markings on a satellite map, by clicking points on the map in MATLAB. Other road features can be traced the same way: parking spaces, regions, barriers, signs, zones and more. The traces can be saved, loaded again later, and corrected. So far, tracing has started at the Penn State test track and the Reber parking lot; neither is complete. Those traces are in the Data folder.
 
 * Inputs:
   * a list of the features to trace, one per line, which becomes the menus of the map figure
   * the points clicked on the map
 * Outputs
   * MAT files in the Data folder. Each trace is an N x 2 array of points, latitude then longitude, in degrees; a row of NaN values separates one line from the next
+
+The main problem today is the workflow. The menus need repeated navigation and clicking, which takes time, hides the intended order of work, and clutters the screen. They also let a user skip important steps and work on minor ones, without any clear guidance.
+
+### Where the Project Is Going
+
+None of this section is built yet; it is the plan.
+
+**First, one simple, working interface from start to end.** It has to guide the user clearly, simply and quickly through a series of labeling steps, without the user getting lost in a huge number of details, and yet give the details when they are needed. Several layouts will be mocked up and compared before one is built.
+
+**The steps** follow the general design flow of the HD map specification [ASAM OpenDRIVE](https://www.asam.net/fileadmin/Standards/OpenDRIVE/ASAM_OpenDRIVE_BS_V1-7-0.html). In order:
+
+1. A bounding box that contains the area. It makes later searches quick.
+2. A polytope around the area, which is more exact. After a search, it shows the exact boundary of the labeled elements.
+3. The common or likely travel paths through the area. They are used to define the reference lines of the next step, the graph of how the network is connected, and where junctions likely start and end. The Path library has some tools for this.
+4. The reference lines of roads and lanes, as smooth geometric shapes: straight lines, arcs, spirals, cubic curves, and so on.
+5. Further steps, still to be defined.
+
+**The users.** Most users will be trained lab members who label many areas. The target is a new student: if the interface works for a student who has never labeled a map, many students can take part at once.
+
+**The areas,** from simple to hard:
+
+1. A simple road on or near the test track, with no intersections. Most simple roads of the test track have no markings, on purpose, so a public road nearby may be needed.
+2. A simple intersection on or near the test track.
+3. The test track.
+4. The Reber parking lot.
+5. A short piece of interstate near the track, with no junctions.
+6. An interstate with a junction.
+7. An urban or arterial intersection with signals and several lanes. This is likely the hardest case.
+
+**Later, tools that assist the user.** They come after the interface works from start to end, except for any that are extremely easy to build. Ideas:
+
+* image processing that finds regions similar to the one the user clicked;
+* simple models of vehicle motion that tell apart areas with one, two, three or more lanes;
+* linking the labels to OpenStreetMap (OSM) and aerial LIDAR data.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 
@@ -464,7 +523,7 @@ Releases are listed newest first. This code is still in development (alpha testi
 
 ### Next release (the first; not released yet)
 
-Still to come before it: a faster way to trace (Documents/Documentation_HandTrace_fasterTracing.md).
+Still to come before it: an interface that guides the user from start to end (see [Where the Project Is Going](#where-the-project-is-going)).
 
 Trace road features on a satellite map from menus, save the traces, and get all of them back when loading.
 

@@ -92,3 +92,54 @@ Affects: W016. Not run yet: it was asked for the release that D013 withdrew, and
 PathClassLibrary stays in `dependencies.json`: "many of the tools that need to be developed immediately within the library are likely going to need Path functions. [...] Let's get to where the functions are working and then refine the dependencies."  ← Q011
 Why: as quoted.
 Affects: W016. The release check's warning about it is accepted.
+
+## D016 · 2026-12-31 08:12 ET · Sean Brennan (in this repo's own chat)
+The purpose, direction and order of work of this repo, in Sean's words (the README's "About The Project" is written from them):  ← Q012
+
+> As the name implies, the purpose of this repo is to assist the user, given an overhead geoplot of an area, in labeling the area for use in vehicle automation, perception, path planning, and task management functions that are outside this repo. The output of this repo is intended to be either a fully- or partially-labeled environment that can be digested and used by other repos. The labeling is called "hand" labeling right now, becasue that is how it started, but it is a goal to move this repo toward the use of automated or user-assistive toolsets such as image processing to automatically find similar regions to a user's click, simple vehicle motion modeling to automatically ID 1-lane versus 2-lane verses 3-lane (etc) areas, and even possibly association of data here to OSM and aerial lidar data. Generally, the data sources allowed here are all "non vehicle" map sources, representative of what a vehicle might have available before entering an environment. Intentionally excluded in this hand-labeling detail would be, for example, objects (even if they appear in imagery) that are clearly semi-static, e.g. parked vehicles. Example use cases:
+>
+> * Combining this repos labeling with vehicle-based LIDAR information for alignment between the two, map change detection, identifying occluding elements such as parked vehicles, identifying likely objects that are in the LIDAR view but not in the map view, etc.
+> * Using the outputs here to build and test HD map building algorithms
+> * Generating keep-out or keep-in zones for robotic systems
+>
+> Where we are at now:
+> The primary issue with the user interface is the management of workflow and complexity. The menu-driven process requires repeated navigation and clicking, and this takes time from the user, hides the assumed workflow, creates a cluttered menu system, and also enables the user to skip important steps to focus on minor ones, without any clear guidance.
+>
+> Sean would like a clear methodology to be shown to the user that guides the user in defining a region. Sean's current thinking is to follow the general design flow of the HD map specification given by ASAM OpenDrive (https://www.asam.net/fileadmin/Standards/OpenDRIVE/ASAM_OpenDRIVE_BS_V1-7-0.html). This would present, in order:
+>
+> * Defining the bounding box that contains the area being labeled; this is used for quick searching later
+> * Defining a polytope bound around the area being labeled, that is more exact; this is used for showing, after a search has been conducted, exact boundaries of labeled elements
+> * Defining common / likely travel paths through the environment; this is used to define the centerline reference (next bullets), the network connection graph, locations of likely intersection / junction start/end locations (some tools to aid in this are in the Path library),
+> * Defining road / lane reference lines that use smooth geometric descriptors (straights, arcs, spirals, cubic curves, etc.)
+> * etc.
+>
+> Rather than solve each bullet one-by-one, Sean thinks the "layout" issue is most pressing, and needs to answer the following question: how do we guide the user most clearly, simply, and quickly through a series of labeling steps, without having them get lost in huge numbers of details, and yet providing the details as needed and when needed? The menu system was a starting idea but clearly wasn't working. We need to think of other options, and that could be a good goal for today - to mock up perhaps 5 to 10 different ideas, refine the ideas, and build some of them out.
+>
+> Of note: our first goal should be to generate a simple, working, end-to-end GUI interface. Later, once this is done, we can start adding automated features. If some features are extremely easy to build - for example, automatic detection of lane markings all at once - we might add these. But we do not want to get distracted by side tool building if the overall GUI flow isn't working yet.
+>
+> Claude should do a Think session once the context here is more clear, soon but perhaps not now, and definitely not before asking a lot of questions
+
+Why: as quoted.
+Affects: README.md, W017, W020, W021. Q012 is closed: neither of its two options comes first; the layout does.
+
+## D017 · 2026-12-31, between 08:12 and 08:19 ET · Sean Brennan (in this repo's own chat)
+Who the first version is for: "C [Sean or a researcher] is a rare case overall, but likely first case due to development. B [a trained lab member] is the most common likely case. A [a new student] is the target case - if it works for A, then it is a very good result and can engage a large number of students at once."  ← Q013
+The areas, in a "crawl-walk-run approach":  ← Q014
+1. "a simple road on or near the test track to start (because we can verify it quickly), no intersections. A problem with the test track: most simple road areas have no markings (this is intentional). So a public road nearby the track may be necessary."
+2. "a simple intersection on or near the test track"
+3. "the test track"
+4. "the Reber parking lot"
+5. "a short interstate area near the track, no junctions"
+6. "an interstate with a junction"
+7. "an urban or arterial signalized intersection with multiple lanes (this is likely the hardest case)"
+
+What the GUI is built on (MATLAB app window, MATLAB with two windows, or a web page): decide after the mock-ups.  ← Q015
+Why: as quoted.
+Affects: README.md, W021.
+
+## D018 · 2026-12-31, between 08:20 and 08:25 ET · Sean Brennan (in this repo's own chat)
+Order of steps: locked by need, that is, a step opens only when the steps it depends on are done; independent steps are free.  ← Q016
+Several roads: "Sean is leaning toward A [the whole-area steps first, then one road at a time], but thinks C [the user picks any open step] should be allowed. In other words: we can set up the process and progression to guide user toward option A, but the user could be allowed option C."  ← Q017
+Details of the first version: "Please read the ASAM OpenDrive link first - this will answer the question better than asking Sean, since there are many layers beneath reference lines where this question will reappear over/over without reading the doc first."  ← Q018
+Why: as quoted.
+Affects: W021, Documents/Documentation_HandTrace_guidedLabeling.md (what the standard says, and the steps proposed from it).

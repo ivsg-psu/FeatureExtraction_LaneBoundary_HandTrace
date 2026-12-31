@@ -1,10 +1,10 @@
 # Design: a faster way to trace
 
-**Status:** DESIGN, a proposal by Claude, 2026-12-30. Nothing here is built.
+**Status:** DESIGN, a proposal by Claude, 2026-12-30. Nothing here is built. **On hold since 2026-12-31:** the layout of the whole workflow comes first (Documentation_HandTrace_guidedLabeling.md); the ideas here may serve inside it.
 
 ## Review now
 
-- Q012: which step comes first (at the end).
+- Nothing.
 
 ## 1. What it is for
 
@@ -47,14 +47,11 @@ How to tell that it worked: the same parking lot, traced with the old and the ne
 
 ## Open questions
 
-### Question list
-
-- **Q012** What should Claude build first to make tracing faster?
-  - (A) The button panel with continuous tracing and automatic saving (3.1 to 3.3), starting with a two-button prototype. *Recommended.*
-  - (B) Finding the paint in the picture (3.5), starting with the sharpness test on one saved line.
+(none)
 
 ## Change log
 
+- 2026-12-31, Sean: Q012 closed (D016). It asked what to build first: (A) the button panel with continuous tracing and automatic saving (3.1 to 3.3), or (B) finding the paint in the picture (3.5). Neither: the layout of the workflow comes first.
 - 2026-12-30, Claude: first version, from Sean's review the same evening.
 
 ## Sources

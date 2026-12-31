@@ -1,10 +1,11 @@
-# Work queue: HandTrace   (updated 2026-12-30)
-Next IDs: Q013 · S001 · W021 · D016 · T002 · B009 · L002 · R001
+# Work queue: HandTrace   (updated 2026-12-31)
+Next IDs: Q022 · S001 · W023 · D019 · T002 · B009 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
 *Two to five goals: what will be true, for whom, and what shows it is reached. Every card names one. Claude drafts them marked (draft); the user confirms.*
 - **G1 A person can trace every road feature on the menu, save the traces, and get all of them back when loading.** Done when: a test saves and loads one entry of every menu level and drawing type and finds the same points.
+- **G3 (draft, from Sean's words, D016) A new student can label an area from start to end, guided step by step.** Done when: a student who has never labeled a map finishes a simple road (stage 1 in README.md) without help, and the saved result can be read by another program.
 - **G2 A new user can install and use HandTrace from the README and the demo alone.** Done when: the demo runs to its end without changing a tracked file, and every command and picture named in the README exists.
 
 ## Names
@@ -15,25 +16,27 @@ Next IDs: Q013 · S001 · W021 · D016 · T002 · B009 · L002 · R001
 - **GetUserInputPath**: the library that takes the user's clicks and draws the traces.
 
 ## Priorities
-*As of: 2026-12-30 22:40*
+*As of: 2026-12-31 08:26*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
-### #1 Tracing is quick enough to use
-*Sean tried the live map on 2026-12-30: "too clunky and not automated enough to use quickly". The proposal is in Documents/Documentation_HandTrace_fasterTracing.md.*
+### #1 A guided interface that works from start to end
+*Sean, 2026-12-31 (D016): the layout is the most pressing issue: how to guide the user through the steps without getting lost in details. The design is in Documents/Documentation_HandTrace_guidedLabeling.md.*
 - **Status:** Waiting
-- **Goal:** G1
-- **What:** A button panel, continuous tracing and automatic saving; later, help from the marking standard and from the picture.
-- **Why:** The first dashed white line needs nine menu choices before its first point, and the release waits for a usable tool.
-- **How:** A two-button prototype first; then the panel, as the design file's section 5 says.
-- **Then:** Sean times the old and the new tool on one parking lot; the tracing demo returns to the menu.
+- **Goal:** G3
+- **What:** One simple interface that leads the user from the bounding box to the lane markings of a simple road.
+- **Why:** The menus hide the order of work, need repeated clicking, and let a user skip important steps (D016).
+- **How:** Questions to Sean, then a Think session, then 5 to 10 mock-ups of the same task, then build. Automation later, unless it is extremely easy.
+- **Then:** Sean picks and refines a few mock-ups.
 - **Next by:** Sean
-- **Next:** Answer Q012.
-- **Sean's part:** Light now (one answer); later a trial of the new tool
-- **Can start:** when Q012 is answered
-- **Waits on:** Sean's answer to Q012
-- **As of:** 2026-12-30 22:40
+- **Next:** Answer Q019 to Q021; then the Think session. No mock-up and no build before it.
+- **Sean's part:** Heavy: questions, the Think session, choosing among the mock-ups
+- **Can start:** now
+- **Waits on:** Sean's answers to Q019 to Q021
+- **As of:** 2026-12-31 08:26
 - **W-items:**
-  - W017 (Claude, waiting): tracing one more line of the same kind takes no menu, and the first takes one click; Resumes when: Q012 is answered
+  - W021 (Claude, waiting): 5 to 10 mock-ups of the layout, all showing the same task; Resumes when: the Think session is held
+  - W022 (Claude, waiting): the Kit's request REQ__Kit_W115: Sean has said what works poorly in each tool, one tool at a time, and what is to be built. The menus are answered (D016); Resumes when: the new interface is chosen, since it may replace the tools
+  - W017 (Claude, waiting): tracing one more line of the same kind takes no menu, and the first takes one click; Resumes when: the layout is chosen
   - W020 (Claude, later): the tool proposes lines from the picture and the standard's sizes, so that the test track and the parking lot can be completed
 
 ### #2 The markings are complete and true to the standard
@@ -77,7 +80,9 @@ Next IDs: Q013 · S001 · W021 · D016 · T002 · B009 · L002 · R001
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - **Q009**, its open half (the installer half was answered yes, D011): May Claude update CLAUDE.md, so that the project's rules match the repaired code? The proposed lines are in the chat of 2026-12-30. (A) Yes. (B) Not now.
-- **Q012** (Documents/Documentation_HandTrace_fasterTracing.md): What should Claude build first to make tracing faster? (A) A panel of buttons for the common markings beside the map, tracing line after line without the menus, and saving by itself; it starts with a two-button prototype. (B) Finding the paint in the satellite picture; it starts with a test of whether the picture is sharp enough.
+- **Q019**: In what form should the first version save a labeled area? (A) A MATLAB file built in the same layers as OpenDRIVE; OpenDRIVE files (.xodr) later. (B) OpenDRIVE files from the start. (C) The present trace files, only points.
+- **Q020**: How should a user draw a road's reference line? (A) Click points along the road; the tool fits lines, arcs and spirals and shows how far they are from the points. (B) Place each shape by hand. (C) Only points for now; fit the shapes in a later version.
+- **Q021**: In what form does Sean want to compare the mock-ups? (A) Pictures on one sheet, all showing the same task. (B) Pages that can be clicked through. (C) Rough MATLAB windows.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
