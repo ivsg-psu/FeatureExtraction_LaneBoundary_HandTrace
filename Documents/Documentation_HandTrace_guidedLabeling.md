@@ -18,6 +18,9 @@ Sean, 2026-12-31: "how do we guide the user most clearly, simply, and quickly th
 - **Order of steps (Q016):** locked by need. A step opens only when the steps it depends on are done; independent steps are free.
 - **Several roads (Q017):** Sean leans toward guiding the user to do the whole-area steps first, then finish one road at a time. The user may also pick any open step of any road.
 - **Details of the first version (Q018):** to be taken from ASAM OpenDRIVE, not asked: section 3.
+- **Saved form (Q019):** a MATLAB file in the same layers as OpenDRIVE; .xodr files later.
+- **Mock-ups (Q021):** pictures of all ideas first; the two or three that Sean picks are then made clickable.
+- **Reference lines (Q020):** a direction, for the Think session: section 6.
 
 ## 3. What ASAM OpenDRIVE 1.7.0 says
 
@@ -46,6 +49,8 @@ What follows from it:
 
 ## 4. Proposed steps
 
+*Written before Sean's answer to Q020; steps 3 to 5 may change with section 6.*
+
 For the whole area:
 
 1. Bounding box.
@@ -73,6 +78,25 @@ For each junction, when the lanes of its roads are done:
 
 The free choice also has a use of its own: doing the markings of all roads in one go may be quicker for a trained user. With locks by need, it cannot break anything, since only open steps can be picked.
 
+## 6. From rough travel areas to smooth reference lines (for the Think session)
+
+*Sean's idea (Q020, D019):* find the rough things first, and let the smooth reference line come last:
+
+1. probable travel areas, with their likely room for lanes (most important in parking lots);
+2. from these, probable lane areas;
+3. from these, probable turning areas and junctions. A simple simulated passenger car, driven by parking maneuvers or a driver model, shows the likely paths; the Path library then finds where these paths suggest that junctions start and end;
+4. last, a road reference line that fits these and is smooth.
+
+*Claude's view, from reasoning, nothing tested:*
+
+- It fits the standard better than starting with the line, which has to belong to one road; the roads have to be known first.
+- A car whose steering turns at a limited rate drives paths whose curvature has no jumps, which is what spirals are for (7.5).
+- **Weakest point:** the simulation shows what a car could drive, not what the road was laid out for. On a marked road the paint and the edges decide; in an open lot many paths are possible. Small test: simulate one bend of a public road and one turn into a Reber aisle, and compare with hand-drawn centers.
+- A driven path is not the reference line itself: that usually runs in the center of the road (7.1), and cars drive beside it.
+- **To keep the first version simple:** the user sketches the rough travel areas and paths by hand, in the same form the simulation would later produce. Then the simulation can replace the sketch without a change to the interface.
+
+Open for the session: what the user draws first (edges of the travel area, or a path with a width); how a one-lane and a two-lane area are told apart; which Path library functions exist for step 3 (not checked).
+
 ## Plan
 
 1. More questions to Sean, in small groups.
@@ -90,6 +114,7 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2026-12-31, Claude: Q019 to Q021 answered (D019); section 6 added.
 - 2026-12-31, Claude: first version, from Sean's message and answers of the morning (Q013 to Q018) and from reading the standard.
 
 ## Sources

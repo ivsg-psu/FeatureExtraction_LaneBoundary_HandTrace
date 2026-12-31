@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2026-12-31)
-Next IDs: Q022 · S001 · W023 · D019 · T002 · B009 · L002 · R001
+Next IDs: Q023 · S001 · W023 · D020 · T002 · B009 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -28,11 +28,11 @@ Next IDs: Q022 · S001 · W023 · D019 · T002 · B009 · L002 · R001
 - **How:** Questions to Sean, then a Think session, then 5 to 10 mock-ups of the same task, then build. Automation later, unless it is extremely easy.
 - **Then:** Sean picks and refines a few mock-ups.
 - **Next by:** Sean
-- **Next:** Answer Q019 to Q021; then the Think session. No mock-up and no build before it.
+- **Next:** Answer Q022; then the Think session. No mock-up and no build before it.
 - **Sean's part:** Heavy: questions, the Think session, choosing among the mock-ups
 - **Can start:** now
-- **Waits on:** Sean's answers to Q019 to Q021
-- **As of:** 2026-12-31 08:26
+- **Waits on:** Sean's answer to Q022
+- **As of:** 2026-12-31 08:33
 - **W-items:**
   - W021 (Claude, waiting): 5 to 10 mock-ups of the layout, all showing the same task; Resumes when: the Think session is held
   - W022 (Claude, waiting): the Kit's request REQ__Kit_W115: Sean has said what works poorly in each tool, one tool at a time, and what is to be built. The menus are answered (D016); Resumes when: the new interface is chosen, since it may replace the tools
@@ -80,9 +80,7 @@ Next IDs: Q022 · S001 · W023 · D019 · T002 · B009 · L002 · R001
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - **Q009**, its open half (the installer half was answered yes, D011): May Claude update CLAUDE.md, so that the project's rules match the repaired code? The proposed lines are in the chat of 2026-12-30. (A) Yes. (B) Not now.
-- **Q019**: In what form should the first version save a labeled area? (A) A MATLAB file built in the same layers as OpenDRIVE; OpenDRIVE files (.xodr) later. (B) OpenDRIVE files from the start. (C) The present trace files, only points.
-- **Q020**: How should a user draw a road's reference line? (A) Click points along the road; the tool fits lines, arcs and spirals and shows how far they are from the points. (B) Place each shape by hand. (C) Only points for now; fit the shapes in a later version.
-- **Q021**: In what form does Sean want to compare the mock-ups? (A) Pictures on one sheet, all showing the same task. (B) Pages that can be clicked through. (C) Rough MATLAB windows.
+- **Q022**: What comes next for the guided interface? (A) The Think session: from rough travel areas to smooth reference lines, and what that means for the layout (Documents/Documentation_HandTrace_guidedLabeling.md, section 6). (B) More questions from Claude first.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*

@@ -1,9 +1,9 @@
 # Handoff — 2026-12-31 08:26 ET
-Was doing: W021, the layout of a guided labeling interface. Sean gave the purpose and direction of the repo on 2026-12-31, 8:12 AM: read README.md, "About The Project", and D016 to D018 first. Claude asks questions in small groups; Q013 to Q018 are answered.
+Was doing: W021, the layout of a guided labeling interface. Sean gave the purpose and direction of the repo on 2026-12-31, 8:12 AM: read README.md, "About The Project", and D016 to D019 first. Claude asks questions in small groups; Q013 to Q021 are answered.
 Files touched (uncommitted): none of Claude's after the last commit (see git log). In Data/, a session file made on 2026-12-30 (40.79379134N_..._21.000.mat) is not Claude's and is left uncommitted.
 Running now: nothing
-Next step: Sean's answers to Q019 to Q021, more questions if needed, then a Think session, then 5 to 10 mock-ups of the same task. Nothing is built before the Think session.
-Open questions: Q019, Q020, Q021; Q009 (CLAUDE.md, needs Sean's yes in this chat)
+Next step: Sean's answer to Q022 (Think session now, or more questions first); then 5 to 10 mock-ups of the same task, as pictures. Nothing is built before the Think session. Its topic is in Documents/Documentation_HandTrace_guidedLabeling.md, section 6.
+Open questions: Q022; Q009 (CLAUDE.md, needs Sean's yes in this chat)
 Waiting on the user: the same
 Gotchas found this session: CLAUDE.md is out of date in the places listed under W012; its Purpose still says "waiting on Sean", which README.md now answers. A message from Sean closes an open question panel: post the panel again, with the same letters. The OpenDRIVE standard is saved as text in Project_HandTrace\scratch\reference_OpenDRIVE\. The federal marking standard (PDF) shows only in the built-in browser, at ...part3.pdf?v=N#page=N&zoom=80. Hidden runs: no map pictures (stand-ins), and filled areas on a map are never drawn. Do not start MATLAB in the Windows temp folder (a stray abs.m there). Never put libraries in the Utilities folder of a test copy: the main demo then calls the real installer.
 Commit message ready: none

@@ -143,3 +143,10 @@ Several roads: "Sean is leaning toward A [the whole-area steps first, then one r
 Details of the first version: "Please read the ASAM OpenDrive link first - this will answer the question better than asking Sean, since there are many layers beneath reference lines where this question will reappear over/over without reading the doc first."  ← Q018
 Why: as quoted.
 Affects: W021, Documents/Documentation_HandTrace_guidedLabeling.md (what the standard says, and the steps proposed from it).
+
+## D019 · 2026-12-31, between 08:27 and 08:33 ET · Sean Brennan (in this repo's own chat)
+Saved form: a MATLAB file built in the same layers as OpenDRIVE; OpenDRIVE files (.xodr) later.  ← Q019
+Mock-ups: all ideas as pictures first; the two or three that Sean picks are then made clickable.  ← Q021
+Reference lines, a direction and not yet a decision:  ← Q020 "This may require a THINK session, but Sean's thoughts are to first ID probable travel areas and their likely allowances for lanes (this is particularly important for parking lots). Then, from these, ID probable lane areas. Then, using these, identify probable turning areas and junctions. One way to do "probable", run a simple kinematic simulation of a simple passenger vehicle using either parking lot maneuvers or a driver model, to ID likely paths that the vehicle would follow. Then, using path tool, ID where these simulated driving events tend to designate intersection/junction start/end locations, lane areas, etc. Once these "rough" concepts are found, then associate road reference line with these that enforce smoothness."
+Why: as quoted.
+Affects: W021, Documents/Documentation_HandTrace_guidedLabeling.md, sections 4 and 6.
