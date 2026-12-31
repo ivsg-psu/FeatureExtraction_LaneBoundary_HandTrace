@@ -75,3 +75,20 @@ Affects: W013. One changed file was found, so the installer has not run (Q010).
 The installer may run once although it deletes the hand-changed `fcn_plotRoad_plotLL.m`; the kept copy stays, and the PlotRoad repo is told by a request.  ← Q010
 Why: not given.
 Affects: W013, W015. Done the same day, about 4:33 PM.
+
+## D013 · 2026-12-30 22:06 ET · Sean Brennan (in this repo's own chat)
+No release yet: "Functions as they exist now are not usable enough to release yet. Much more refinement is needed". Before a release, "there should be no open items (W items, T items, Q items, cards, etc.)". Demo 1: the examples visually correct, from the federal standards, bird's-eye and perspective side by side. Demo 2 must not imply that its two areas are complete. Demo 3: "let's pull this demo item off the main menu until the build-out is more complete." `fcn_HandTrace_openTracingMap`: "too clunky and not automated enough to use quickly".  ← T001
+Why: Sean tried the demos and the live map.
+Affects: T001 closed, the release request of 16:55 withdrawn, W017 to W020, L001.
+
+*D014 and D015: Sean's answers in the Kit's chat, given between 4:56 PM and 10:42 PM on 2026-12-30, passed on by the Kit's session.*
+
+## D014 · 2026-12-30 (time not known) · Sean Brennan (relayed by the Kit, its Q430)
+A clean installation may be tried in a copy of HandTrace in a new empty folder in `Project_HandTrace\scratch`, hidden, at most three runs; it may download the listed ivsg-psu libraries, nothing else.  ← Q011
+Why: not given.
+Affects: W016. Not run yet: it was asked for the release that D013 withdrew, and the code will change before the next one.
+
+## D015 · 2026-12-30 (time not known) · Sean Brennan (relayed by the Kit, its Q431)
+PathClassLibrary stays in `dependencies.json`: "many of the tools that need to be developed immediately within the library are likely going to need Path functions. [...] Let's get to where the functions are working and then refine the dependencies."  ← Q011
+Why: as quoted.
+Affects: W016. The release check's warning about it is accepted.

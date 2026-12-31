@@ -101,7 +101,7 @@ Search for this, and you will find!
 
 <!--[![Product Name Screen Shot][product-screenshot]](https://example.com)-->
 
-This code lets a person trace lane markings on a satellite map very quickly, by clicking points on the map in MATLAB. Other road features can be traced the same way: parking spaces, regions, barriers, signs, zones and more. The traces can be saved, loaded again later, and corrected. So far, the Penn State test track and the Reber parking lot have been traced; those traces are in the Data folder.
+This code lets a person trace lane markings on a satellite map very quickly, by clicking points on the map in MATLAB. Other road features can be traced the same way: parking spaces, regions, barriers, signs, zones and more. The traces can be saved, loaded again later, and corrected. So far, tracing has started at the Penn State test track and the Reber parking lot; neither is complete. Those traces are in the Data folder.
 
 * Inputs:
   * a list of the features to trace, one per line, which becomes the menus of the map figure
@@ -176,11 +176,13 @@ The libraries are listed in the file dependencies.json at the root of the repo.
 <!-- LANE MARKS DEFINITIONS -->
 ## Lane Marks
 
+The pictures below show the kinds of lines; they are not to scale. The real sizes, from the US federal standard, are listed in fcn_HandTrace_standardMarkings and drawn to scale by the first demo of script_demo_HandTrace. For example, a dashed ("broken") line is 10 feet of paint, then 30 feet of gap.
+
 ### Yellow Lane Marks
 
 #### Solid Single Yellow Lane Mark
 
-A single solid yellow line separates opposing traffic flows and prohibits passing.
+A single solid yellow line marks the left edge of a one-way road, a ramp, or one side of a divided highway. The US federal standard does not allow it as the center line of a two-way road.
 
 <pre align="center">
   <img src=".\Images\solidSingleYellowLaneMarkings.png" alt="solidSingleYellowLaneMarkings picture" width="400" height="300">
@@ -216,7 +218,7 @@ A single dashed yellow line separates opposing traffic and allows passing when s
 
 #### Dashed Double Yellow Lane Mark
 
-Double dashed yellow lines separate opposing traffic and allow passing in both directions when safe.
+Double dashed yellow lines mark the edges of a reversible lane, whose direction changes with the time of day.
 
 <pre align="center">
   <img src=".\Images\dashedDoubleYellowLaneMarkings.png" alt="dashedDoubleYellowLaneMarkings picture" width="400" height="300">
@@ -302,7 +304,7 @@ Dotted white lane markings indicate a special same-direction lane boundary, ofte
 
 #### Dashed Double White Lane Mark
 
-Double dashed white lines separate same-direction lanes and allow lane changes in both directions when safe.
+Double dashed white lines separate same-direction lanes and allow lane changes in both directions when safe. This line was not found in the US federal standard; it may exist under state rules.
 
 <pre align="center">
   <img src=".\Images\dashedDoubleWhiteLaneMarkings.png" alt="dashedDoubleWhiteLaneMarkings picture" width="400" height="300">
@@ -314,7 +316,7 @@ Double dashed white lines separate same-direction lanes and allow lane changes i
 
 #### Solid Dashed Double White Lane Mark
 
-A solid dashed double white line separates same-direction lanes and allows lane changes only from the dashed side.
+A solid dashed double white line separates same-direction lanes and allows lane changes only from the dashed side. This line was not found in the US federal standard; it may exist under state rules.
 
 <pre align="center">
   <img src=".\Images\solidDashedDoubleWhiteLaneMarkings.png" alt="solidDashedDoubleWhiteLaneMarkings picture" width="400" height="300">
@@ -386,6 +388,14 @@ fcn_HandTrace_traceLines traces one set of lines on a satellite map, starting fr
 fcn_HandTrace_traceLines(fullfile('Data','LTITestTrack','stopLines_LTITestTrack.mat'), 'stopLines');
 ```
 
+#### fcn_HandTrace_standardMarkings
+
+fcn_HandTrace_standardMarkings lists the pavement markings of US roads, with their sizes, the limits and section of the federal standard, and their shapes to scale, in feet. For example:
+
+```sh
+marking = fcn_HandTrace_standardMarkings(Names={'Broken yellow'})
+```
+
 #### fcn_HandTrace_demoPanels, fcn_HandTrace_demoMenu, fcn_HandTrace_demoIcon
 
 These three play the demos: the panels with their buttons, the menu of demos, and the icons on the buttons. They are copies from [Errata_MATLAB_Templates](https://github.com/ivsg-psu/Errata_MATLAB_Templates), renamed.
@@ -430,7 +440,7 @@ for any function to view function details.
    script_demo_HandTrace
    ```
 
-    The demos show the kinds of lane marks, the traces saved so far, and how to trace with the menus.
+    The demos show the kinds of pavement markings, to scale, and the traces started so far.
 
 2. After running the main script to define the included directories for utility functions, one can then navigate to the Functions directory and run any of the functions or scripts there as well. All functions for this library are found in the Functions sub-folder, and each has an associated test script. Run any of the various test scripts; each can work as a stand-alone script.
 
@@ -451,7 +461,9 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 Releases are listed newest first. This code is still in development (alpha testing).
 
-### HandTrace_2026_12_30: first release
+### Next release (the first; not released yet)
+
+Still to come before it: a faster way to trace (Documents/Documentation_HandTrace_fasterTracing.md).
 
 Trace road features on a satellite map from menus, save the traces, and get all of them back when loading.
 
@@ -459,7 +471,8 @@ What's new:
 
 * **Live tracing in one command.** fcn_HandTrace_openTracingMap opens a satellite map with the tracing menus. fcn_HandTrace_traceLines traces one set of lines and saves it in a new file, never over an earlier one.
 * **One list of road features,** Data/MenuCategories.txt, with 352 features, paved intersections included.
-* **Three demos that play by themselves,** in a menu that script_demo_HandTrace opens.
+* **Two demos that play by themselves,** in a menu that script_demo_HandTrace opens: the pavement markings of US roads, and the traces started so far.
+* **Markings to scale.** fcn_HandTrace_standardMarkings lists 23 US pavement markings with the sizes of the federal standard (MUTCD, 11th Edition).
 * **Standard install.** The libraries are listed in dependencies.json, and script_demo_HandTrace installs their latest releases.
 
 Fixed, compared with the code before this release:

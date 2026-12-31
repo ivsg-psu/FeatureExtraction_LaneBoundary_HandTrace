@@ -5,7 +5,8 @@ function figHandle = fcn_HandTrace_openTracingMap(options)
 % In the figure: choose a menu, "Show Category", then an entry and "Edit",
 % and click its points. Press Enter to finish the entry. The menu "Data"
 % saves all the traces in a file, and loads them again. The demo
-% script_demo_HandTrace_traceWithMenus shows these steps.
+% script_demo_HandTrace_traceWithMenus shows these steps (it is not in the
+% demo menu; type its name).
 %
 % FORMAT:
 %

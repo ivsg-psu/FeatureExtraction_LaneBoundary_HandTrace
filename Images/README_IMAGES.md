@@ -6,7 +6,7 @@ This folder keeps, for the long term, the images the repo's documentation uses: 
 
 ## What is here
 
-- `solidSingleYellowLaneMarkings.png` and alike: one picture per kind of lane marking. The README shows them, and `script_demo_HandTrace_laneMarkings` reads them by name, so a renamed file must be renamed in both.
+- `solidSingleYellowLaneMarkings.png` and alike: one picture per kind of lane marking. Only the README shows them. They are not to scale; `script_demo_HandTrace_laneMarkings` draws its own.
 - `TestTrack.png`: the picture at the top of the README.
 - `DemoExplanation_<topic>_lastPanel.png`: the last panel of each demo, for its explanation file in `Documents/`.
 

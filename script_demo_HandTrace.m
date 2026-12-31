@@ -34,7 +34,10 @@
 % - Added automatic menu loading
 %
 % 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - First release, HandTrace_2026_12_30: see README.md, "Release notes"
+% - In progress, not released: the changes since 2026_06_12 are in
+%   % README.md, "Release notes", "Next release"
+% - The demo menu shows two demos; the one on tracing with the menus waits
+%   % until tracing is easier
 
 % TO-DO:
 %
@@ -42,7 +45,9 @@
 % - Need way to compare maps
 %
 % 2026_04_21 by Sean Brennan, sbrennan@psu.edu
-% - make sure our lane marking list is complete (USA, EU, etc.)
+% - make sure our lane marking list is complete (USA, EU, etc.). For the
+%   % USA, fcn_HandTrace_standardMarkings lists what is still missing in its
+%   % own TO-DO; the EU is not started (2026_12_30)
 
 
 %% Make sure we are running out of root directory
@@ -176,15 +181,16 @@ flagShowDemoMenu = true;
 % EDIT HERE: the demos, one row each: the script's name (in DemoScripts),
 % its title, and about how long it takes. This is the only list of demos.
 demoList = {
-	'script_demo_HandTrace_laneMarkings',   'The kinds of lane marking that can be traced', 'about 40 s';
-	'script_demo_HandTrace_savedTraces',    'The traces saved in this repo, on a map',      'about 30 s';
-	'script_demo_HandTrace_traceWithMenus', 'How to trace a parking lot with the menus',    'about 30 s';
+	'script_demo_HandTrace_laneMarkings',   'Pavement markings of US roads, to scale',      'about 2 min';
+	'script_demo_HandTrace_savedTraces',    'The traces started so far, on a map',          'about 30 s';
 	};
+% (script_demo_HandTrace_traceWithMenus is left out of the menu until the
+% tracing tool it teaches is easier to use; Sean, 2026-12-30.)
 
 if flagShowDemoMenu
 	% Under matlab -batch no one can click, so the menu is skipped, unless
 	% a test has given the answers in MATLABFLAG_HANDTRACE_DEMO_MENU_RESPONSES
-	% (for example '3|q': run demo 3, then close; '' between two bars is
+	% (for example '2|q': run demo 2, then close; '' between two bars is
 	% Enter). Answers given that way never read or write the memory file,
 	% so a test leaves a person's marks as they were.
 	menuResponses = getenv('MATLABFLAG_HANDTRACE_DEMO_MENU_RESPONSES');

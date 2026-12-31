@@ -1,6 +1,6 @@
 # Demo: how to trace a parking lot with the menus
 
-*Script `DemoScripts/script_demo_HandTrace_traceWithMenus.m`; it shows how to use `fcn_HandTrace_createMenusFromFile`. Menu option 3 of `script_demo_HandTrace`.*
+*Script `DemoScripts/script_demo_HandTrace_traceWithMenus.m`; it shows how to use `fcn_HandTrace_createMenusFromFile`. Not in the menu of `script_demo_HandTrace` for now: the tracing tool it teaches is still changing.*
 
 ## How to run it
 

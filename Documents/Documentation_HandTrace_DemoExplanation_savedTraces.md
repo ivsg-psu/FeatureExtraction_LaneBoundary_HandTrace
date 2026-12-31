@@ -2,6 +2,8 @@
 
 *Script `DemoScripts/script_demo_HandTrace_savedTraces.m`; it shows the files in `Data/LTITestTrack/` and `Data/Reber/`. Menu option 2 of `script_demo_HandTrace`.*
 
+**Both places are only started.** They show what a trace is, not a finished map: many markings of the test track and of the parking lot are not traced yet.
+
 ## How to run it
 
 After `script_demo_HandTrace` has run once (it sets the path), type:
