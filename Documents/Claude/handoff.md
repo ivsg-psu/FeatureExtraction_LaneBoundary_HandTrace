@@ -1,5 +1,5 @@
 # Handoff — 2026-12-30 22:43 ET
-Was doing: Sean's review of the demos and the live map (D013). The release request is withdrawn. Demo 1 redrawn to the federal standard, demo 2 reworded, demo 3 off the menu: tested and committed.
+Was doing: Sean's review of the demos and the live map (D013). The release request is withdrawn. Demo 1 redrawn to the federal standard, demo 2 reworded, demo 3 off the menu and in Drafts/ (the template wants every script of DemoScripts/ in the menu): tested and committed. The Kit then passed on D014 (a clean install may be tried) and D015 (PathClassLibrary stays); the install waits for the next release.
 Files touched (uncommitted): none of Claude's after the last commit (see git log). In Data/, a session file made on 2026-12-30 (40.79379134N_..._21.000.mat) is not Claude's and is left uncommitted.
 Running now: nothing
 Next step: on Sean's answer to Q012: A) a two-button prototype beside the map, B) a sharpness test on one saved test-track line. Without an answer: W018 (missing US markings).

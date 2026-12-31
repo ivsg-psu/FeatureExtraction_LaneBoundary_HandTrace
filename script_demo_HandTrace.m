@@ -184,8 +184,9 @@ demoList = {
 	'script_demo_HandTrace_laneMarkings',   'Pavement markings of US roads, to scale',      'about 2 min';
 	'script_demo_HandTrace_savedTraces',    'The traces started so far, on a map',          'about 30 s';
 	};
-% (script_demo_HandTrace_traceWithMenus is left out of the menu until the
-% tracing tool it teaches is easier to use; Sean, 2026-12-30.)
+% (Drafts/script_demo_HandTrace_traceWithMenus returns to DemoScripts and to
+% this menu once the tracing tool it teaches is easier to use; Sean,
+% 2026-12-30.)
 
 if flagShowDemoMenu
 	% Under matlab -batch no one can click, so the menu is skipped, unless

@@ -61,7 +61,7 @@ function fcn_HandTrace_createMenusFromFile(filename, figHandle)
 %
 %       See the script:
 %       script_test_fcn_HandTrace_createMenusFromFile for a full
-%       test suite, and the demo script_demo_HandTrace_traceWithMenus.
+%       test suite, and Drafts/script_demo_HandTrace_traceWithMenus.
 %
 % This function was written on 2026_05_15 by S. Brennan
 % Questions or comments? sbrennan@psu.edu

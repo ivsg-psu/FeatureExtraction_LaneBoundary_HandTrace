@@ -5,10 +5,10 @@
 % fcn_HandTrace_openTracingMap afterward.
 %
 % How to run: first run script_demo_HandTrace from the repo root (it puts
-% this repo's folders on the path), then type:
-%       script_demo_HandTrace_traceWithMenus
-% It is not in the demo menu for now: the tracing tool it teaches is still
-% changing.
+% this repo's folders on the path), then type, from the repo root:
+%       addpath('Drafts'); script_demo_HandTrace_traceWithMenus
+% It is a draft, not in DemoScripts nor in the demo menu: the tracing tool
+% it teaches is still changing.
 % To open it at a chosen panel (as an explanation file may ask), set
 % demoStartPanel first:
 %       demoStartPanel = 3; script_demo_HandTrace_traceWithMenus
@@ -34,7 +34,8 @@
 %
 % 2026_12_30 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Every number and map axis has its unit (template v1.11, rule 14)
-% - Taken off the demo menu until tracing is easier
+% - Taken off the demo menu, and moved from DemoScripts to Drafts, until
+%   % tracing is easier
 
 % TO-DO:
 %

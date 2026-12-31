@@ -145,6 +145,7 @@ The following are the top level directories within the repository:
  <li>/Data folder: The traces, such as those of the test track (LTITestTrack) and the Reber parking lot (Reber), and the list of features to trace (MenuCategories.txt). Described in Data/README_DATA.md.</li>
  <li>/DemoScripts folder: Demo scripts, named script_demo_HandTrace_(topic). They play by themselves, from the menu of script_demo_HandTrace; each has an explanation file, Documents/Documentation_HandTrace_DemoExplanation_(topic).md.</li>
  <li>/DEPRECATED folder: Older lists of features, kept for reference. It is not on the MATLAB path. (Retired code is in /Functions/DEPRECATED.)</li>
+ <li>/Drafts folder: Unfinished demos, not in the menu and not on the MATLAB path.</li>
  <li>/Functions folder: The majority of the code for tracing is implemented in this directory. All functions as well as test scripts are provided.</li>
  <li>/Images folder: The pictures of lane marks shown below, and those of the demo explanations (see Images/README_IMAGES.md).</li>
  <li>/Installer folder: The installer that script_demo_HandTrace uses to download the dependencies. It is a verbatim copy from DebugTools.</li>
