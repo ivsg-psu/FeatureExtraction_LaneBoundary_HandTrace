@@ -190,3 +190,21 @@ On Claude's numbered thoughts of 8:58 AM the day before. The flowchart is accept
 
 Why: as quoted.
 Affects: W021, W023, README.md, Documents/Documentation_HandTrace_guidedLabeling.md.
+
+## D023 · 2027-01-01 02:44 ET · Sean Brennan (in this repo's own chat)
+Build layout F4 (one row per road) first, and get it working on real cases; F5 comes later, as a second view of the same tool for new students.  ← Q023 In Sean's words:
+
+> of the different flowcharts, I like F4. And it's for the following reason. It allows us to create a scroll bar both vertically to scroll between roads and aisles and junctions, and a horizontal scroll bar that allows us to focus on similar steps. One of the things that Sean notices, particularly in F1 and F3, is that a large amount of the visual space is taken up by items that would often be completed. For F2, the visual usage area is quite large, but it's very difficult to paint multiple roads at the same time and it's highly likely that the labeling tools used for one road in terms of matching color space etc., are going to work exactly the same for another adjacent road. So having tools that can be applied to multiple roads or situations at the same time is likely to become very valuable. And F4 seems to support that pretty clearly. One thing that Sean likes about F6 is it implies a capability to move through a map without committing necessarily to a particular area. This is also likely to become a really useful feature because the steps of outlining an area, defining the in and out, then the paths, then the roads, this process can become agnostic to whether or not an entire road is included, a portion of a road, or many small stubs of several roads. This gives the user some flexibility in terms of moving through a map and defining areas quickly. In terms of the inside a step functionality, V1 is nice, but suggests arrows that designate in and out. That way the user can specify if a road is being reused as bidirectional which is common for parking lots. The stall helper for the parking lot is also very useful. And indeed, we may be able to go one step further because parking lot sizes are fairly standard. We could probably come up with a quick method that uses ransac or a hough transform to identify stalls automatically. In V3, Sean likes the idea of the shaded paths that each vehicle might follow and using this as inputs to subsequent tests areas that are not seen
+>
+> 4. Suggestions: Sean agrees with F4 as primary build but also agrees that F5 might be a good layout for new students. The idea of one tool with 2 views is nice.
+>
+> Let's start with F4, and get this working on some real cases before doing F5. The more we use this, the more we will learn.
+
+Why: as quoted.
+Affects: W021, W020, Documents/Documentation_HandTrace_interfaceMockups.md, Documents/Documentation_HandTrace_guidedLabeling.md.
+
+## D024 · 2027-01-01, between 02:46 and 02:54 ET · Sean Brennan (in this repo's own chat)
+The labeling tool is built in one MATLAB window.  ← Q024
+It is tried first on the public road beside the test track.  ← Q025
+Why: not given; both were Claude's recommendation.
+Affects: W021, fcn_HandTrace_labelArea.

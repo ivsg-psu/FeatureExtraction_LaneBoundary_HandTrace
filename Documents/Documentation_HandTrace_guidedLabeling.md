@@ -1,10 +1,10 @@
 # Design: a guided way to label an area
 
-**Status:** DESIGN, mock-ups for review (Sean and Claude, since 2026-12-31). Nothing here is built. Next: Sean picks two or three of the layouts in Documentation_HandTrace_interfaceMockups.md (Q023).
+**Status:** DESIGN (Sean and Claude, since 2026-12-31). A first version is built: Documentation_HandTrace_GUIdesign_labelArea.md.
 
 ## Review now
 
-- The mock-ups: Documentation_HandTrace_interfaceMockups.md.
+- T002, in Documentation_HandTrace_GUIdesign_labelArea.md.
 
 ## 1. The question
 
@@ -14,7 +14,9 @@ Sean, 2026-12-31: "how do we guide the user most clearly, simply, and quickly th
 
 - **Users (Q013):** the target is a new student. The most common user is a trained lab member; the first is likely Sean or a researcher.
 - **Areas (Q014):** seven stages, from a simple road without intersections to a signalized junction (README.md).
-- **Platform (Q015):** decided after the mock-ups.
+- **Platform (Q015, Q024):** one MATLAB window.
+- **Layout (Q023, D023):** F4, one row of steps per road, first; F5 later, as a second view for new students.
+- **First real place (Q025):** the public road beside the test track.
 - **Order of steps (Q016):** locked by need. A step opens only when the steps it depends on are done; independent steps are free.
 - **Several roads (Q017):** Sean leans toward guiding the user to do the whole-area steps first, then finish one road at a time. The user may also pick any open step of any road.
 - **Details of the first version (Q018):** to be taken from ASAM OpenDRIVE, not asked: section 3.
@@ -119,9 +121,9 @@ Open: how a one-lane and a two-lane area are told apart.
 
 ## Plan
 
-1. Done: questions, the Think session, and nine mock-up pictures.
-2. Sean picks two or three layouts (Q023); they are made clickable.
-3. Refine, then build one.
+1. Done: questions, the Think session, nine mock-up pictures, and a first working version of layout F4.
+2. Sean tries it on the road beside the test track (T002); then it is refined, place by place.
+3. Later helpers, from Sean (D023): find parking stalls in the picture, since their sizes are fairly standard (RANSAC or Hough transform); show the area each simulated vehicle sweeps, and use it for later tests, such as of places that cannot be seen.
 
 ## Tests for the user
 

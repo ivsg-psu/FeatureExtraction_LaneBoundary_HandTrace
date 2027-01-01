@@ -141,9 +141,9 @@ The main problem today is the workflow. The menus need repeated navigation and c
 
 ### Where the Project Is Going
 
-None of this section is built yet; it is the plan.
+A first version of the interface works (fcn_HandTrace_labelArea) and is being tried on real places. The rest of this section is the plan.
 
-**First, one simple, working interface from start to end.** It has to guide the user clearly, simply and quickly through a series of labeling steps, without the user getting lost in a huge number of details, and yet give the details when they are needed. Several layouts will be mocked up and compared before one is built.
+**First, one simple, working interface from start to end.** It has to guide the user clearly, simply and quickly through a series of labeling steps, without the user getting lost in a huge number of details, and yet give the details when they are needed. Of six layouts, the one with a row of steps for each road is built first, because it lets the user do the same step for several roads at once. A second view, for new students, will show only the current step.
 
 **The steps** form a short flowchart that the user works through. They follow the general design flow of the HD map specification [ASAM OpenDRIVE](https://www.asam.net/fileadmin/Standards/OpenDRIVE/ASAM_OpenDRIVE_BS_V1-7-0.html), and they start from how vehicles use the area, not from its paint: students who started with the paint got caught up in labeling and lost sight of how vehicles travel. In order:
 
@@ -441,6 +441,20 @@ White transverse or zebra markings indicating a designated pedestrian crossing a
 
 ### Basic Support Functions
 
+#### fcn_HandTrace_labelArea
+
+fcn_HandTrace_labelArea opens the guided labeling tool, a first working version. One window holds the map, the current task, and one row of steps for each road: lanes, paint, objects. A step can be done for all roads at once, and every change is saved at once. It starts at the public road beside the test track, or anywhere else:
+
+```sh
+fcn_HandTrace_labelArea(MapCenter=[40.7937 -77.8642], ZoomLevel=19);
+```
+
+Its design and known limits are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+
+#### fcn_HandTrace_emptyLabels, fcn_HandTrace_labelStatus, fcn_HandTrace_laneLines
+
+These three do the work behind it. fcn_HandTrace_emptyLabels says what a saved set of labels looks like. fcn_HandTrace_labelStatus says which steps are done, open or locked, and what is missing. fcn_HandTrace_laneLines gives the lane borders of a road from its center line, with the paint that is usual there.
+
 #### fcn_HandTrace_createMenusFromFile
 
 fcn_HandTrace_createMenusFromFile adds menus to a map figure, one for each feature in a text file. Each line of the file has five parts, separated by commas: the name, the color, the size, whether it is required, and the drawing type. Underscores in the name make submenus. For example:
@@ -550,6 +564,7 @@ Trace road features on a satellite map from menus, save the traces, and get all 
 
 What's new:
 
+* **Guided labeling, a first version.** fcn_HandTrace_labelArea leads from the outline of an area to the lanes, paint and objects of each road, in one window.
 * **Live tracing in one command.** fcn_HandTrace_openTracingMap opens a satellite map with the tracing menus. fcn_HandTrace_traceLines traces one set of lines and saves it in a new file, never over an earlier one.
 * **One list of road features,** Data/MenuCategories.txt, with 352 features, paved intersections included.
 * **Two demos that play by themselves,** in a menu that script_demo_HandTrace opens: the pavement markings of US roads, and the traces started so far.

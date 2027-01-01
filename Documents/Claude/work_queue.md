@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2027-01-01)
-Next IDs: Q024 · S001 · W024 · D023 · T002 · B009 · L002 · R001
+Next IDs: Q026 · S001 · W026 · D025 · T003 · B009 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -12,11 +12,12 @@ Next IDs: Q024 · S001 · W024 · D023 · T002 · B009 · L002 · R001
 *Names a cold reader (who knows the user's projects but not this session) would not know.*
 - **menu tool**: `fcn_HandTrace_createMenusFromFile`, which adds one menu per category to a map figure.
 - **feature list**: `Data/MenuCategories.txt`, the one list of road features the menu tool, the demos and the tests read.
+- **labeling tool**: `fcn_HandTrace_labelArea`, the guided interface (layout F4: one row of steps per road).
 - **live tools**: `fcn_HandTrace_openTracingMap` (a map with the menus) and `fcn_HandTrace_traceLines` (one set of lines); they wait for clicks. The demos play by themselves.
 - **GetUserInputPath**: the library that takes the user's clicks and draws the traces.
 
 ## Priorities
-*As of: 2027-01-01 01:33*
+*As of: 2027-01-01 03:07*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
 ### #1 A guided interface that works from start to end
@@ -25,16 +26,19 @@ Next IDs: Q024 · S001 · W024 · D023 · T002 · B009 · L002 · R001
 - **Goal:** G3
 - **What:** One simple interface that leads the user from the bounding box to the lane markings of a simple road.
 - **Why:** The menus hide the order of work, need repeated clicking, and let a user skip important steps (D016).
-- **How:** A flowchart of six boxes (D022). Nine mock-up pictures are done; two or three layouts become clickable, then one is built. Automation later, unless it is extremely easy.
-- **Then:** One or two students try the clickable versions, if Sean agrees.
+- **How:** Layout F4 as a working tool, `fcn_HandTrace_labelArea`, tried on one real place after another (D023, D024). F5 later, as a second view.
+- **Then:** The next place: a simple intersection on or near the test track.
 - **Next by:** Sean
-- **Next:** Look at Documents/Documentation_HandTrace_interfaceMockups.md and answer Q023.
-- **Sean's part:** Heavy: choosing among the mock-ups, trying the clickable ones
+- **Next:** T002, in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+- **Sean's part:** Heavy: trying the tool on real places
 - **Can start:** now
-- **Waits on:** Sean's answer to Q023
-- **As of:** 2027-01-01 01:33
+- **Waits on:** Sean's findings from T002
+- **As of:** 2027-01-01 03:07
 - **W-items:**
-  - W021 (Claude, waiting): the two or three layouts Sean picks can be clicked through, with the made-up place; Resumes when: Q023 is answered
+  - T002 (Sean): label the road beside the test track from start to end, with the mouse
+  - W021 (Claude, waiting): the first version of fcn_HandTrace_labelArea works in a person's hands on the road beside the test track; Resumes when: T002 is done
+  - W024 (Claude, ready): a button moves the guessed paint onto the paint in the picture, for all roads at once; tested on the road beside the test track
+  - W025 (Claude, later): a helper fills a row of parking stalls from the first one; after it, stalls found in the picture (Sean: RANSAC or Hough transform, D023)
   - W023 (Claude, later): a small test shows whether VDClass' parking code gives drivable turns into one Reber stall, for a car and a bus shape, without crossing the lot's edge (design file, section 6)
   - W022 (Claude, waiting): the Kit's request REQ__Kit_W115: Sean has said what works poorly in each tool, one tool at a time, and what is to be built. The menus are answered (D016); Resumes when: the new interface is chosen, since it may replace the tools
   - W017 (Claude, waiting): tracing one more line of the same kind takes no menu, and the first takes one click; Resumes when: the layout is chosen
@@ -81,11 +85,10 @@ Next IDs: Q024 · S001 · W024 · D023 · T002 · B009 · L002 · R001
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - **Q009**, its open half (the installer half was answered yes, D011): May Claude update CLAUDE.md, so that the project's rules match the repaired code? The proposed lines are in the chat of 2026-12-30. (A) Yes. (B) Not now.
-- **Q023**: Which two or three of the six layouts in Documents/Documentation_HandTrace_interfaceMockups.md should become clickable? (A) F5, only the current box is open, and F4, one row per road (Claude's suggestion: one for students, one for trained users). (B) Others: Sean names them (F1 flowchart at the side, F2 line across the top, F3 flowchart as home page, F6 progress on the map).
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- (none)
+- **T002**: label the road beside the test track with `fcn_HandTrace_labelArea`; steps and what to judge are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*

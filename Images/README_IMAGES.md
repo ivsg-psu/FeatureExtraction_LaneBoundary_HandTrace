@@ -11,6 +11,8 @@ This folder keeps, for the long term, the images the repo's documentation uses: 
 - `DemoExplanation_<topic>_lastPanel.png`: the last panel of each demo, for its explanation file in `Documents/`.
 - `interfaceMockups_<F or V number>_<what>.png`: the mock-ups of the guided interface, for `Documents/Documentation_HandTrace_interfaceMockups.md`.
 
+- `GUIdesign_labelArea_firstRealRoad.png`: the first road labeled with fcn_HandTrace_labelArea, for its design file.
+
 ## What does not go here
 
 Scratch pictures, pictures made for a review or a chat, test output, photos and other large files.

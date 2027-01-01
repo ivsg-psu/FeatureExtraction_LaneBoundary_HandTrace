@@ -1,11 +1,10 @@
 # Mock-ups: the flowchart interface
 
-**Status:** PICTURES FOR REVIEW (2027-01-01). Nothing here works yet. Sean picks two or three layouts, and those are then made clickable (D019).
+**Status:** DECIDED (D023, 2027-01-01). F4 is built first, as a working tool: Documentation_HandTrace_GUIdesign_labelArea.md. F5 comes later, as a second view of it for new students. From F6, the freedom to move through the map and label pieces of roads is kept.
 
 ## Review now
 
-- **Q023:** which two or three of the layouts F1 to F6 should become clickable? Claude suggests F5 and F4.
-- While looking, for each layout: would a new student know what to do next?
+- Nothing here; see the tool's own design file.
 
 ## 1. What is the same in every picture
 
@@ -125,14 +124,11 @@ What would show this is wrong: a student with F5 on screen cannot say, within a 
 
 ## Plan
 
-1. Sean picks two or three layouts (Q023).
-2. Claude makes them clickable, with the made-up place.
-3. One or two students try them, if Sean agrees.
-4. The platform is chosen (MATLAB window, two MATLAB windows, or a web page; D017), and one is built.
+Done here: Sean chose F4 to be built directly, on real places, without a clickable mock-up first. The plan goes on in the tool's design file.
 
 ## Tests for the user
 
-(none yet; they come with the clickable versions)
+(none; see the tool's design file)
 
 ## Open questions
 
@@ -140,6 +136,7 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, Claude: Q023 answered (D023): F4 first, F5 later as a second view.
 - 2027-01-01, Claude: first version. Six layouts and three views inside a step.
 
 ## Sources
