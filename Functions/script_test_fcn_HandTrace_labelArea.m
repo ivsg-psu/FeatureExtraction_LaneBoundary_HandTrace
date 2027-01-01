@@ -360,11 +360,27 @@ assert(contains(state.Zoom.Text,'Zoom level 18.0') && contains(state.Zoom.Text,'
 tool.Press('zoomIn');
 assert(contains(state.Zoom.Text,'Zoom level 19.0'));
 tool.Press('zoom20');
-assert(abs(state.Map.ZoomLevel-20)<1e-6);
+assert(abs(state.Map.ZoomLevel-20)<1e-3 && state.Map.ZoomLevel>=20);
 assert(contains(state.Zoom.Text,'Zoom level 20.0') && contains(state.Zoom.Text,'sharp enough'));
 tool.Press('zoomOut');
 assert(contains(state.Zoom.Text,'Zoom level 19.0'));
+
+% The wheel stops at 19.6: shown as it is, and not called sharp
+state.Map.ZoomLevel = 19.6;
+pause(0.8);
+assert(contains(state.Zoom.Text,'Zoom level 19.6') && contains(state.Zoom.Text,'zoom in to 20'));
+% It stops just below 20, where the map still has the old picture: goes to 20
+state.Map.ZoomLevel = 19.96;
+pause(0.8);
+assert(state.Map.ZoomLevel>=20 && state.Map.ZoomLevel<20.01);
+assert(contains(state.Zoom.Text,'Zoom level 20.0') && contains(state.Zoom.Text,'sharp enough'));
+% From in between, the buttons go to whole levels
+state.Map.ZoomLevel = 20.5;
+tool.Press('zoomOut');
+assert(abs(state.Map.ZoomLevel-20)<1e-3 && state.Map.ZoomLevel>=20);
+% The timer goes with the window
 delete(windowHandle);
+assert(isempty(timerfindall('Name','HandTraceZoom')));
 
 %% TEST case: lane numbers changed in the panel count, also with "Done" alone
 figNum = 20014;

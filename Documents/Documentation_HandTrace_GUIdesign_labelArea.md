@@ -87,6 +87,7 @@ fcn_HandTrace_labelArea
 
 It opens at step 4 with the work done so far. Press "Make the roads from the paths" once, then "Done", and go on to "Check". Please judge:
 
+0. Zoom in with the wheel, and with the buttons: when the line says "sharp enough", is the picture sharp? At this road, the corner then names "Penn State OPP".
 1. Step 4: is it clear now what happened, and what to do next?
 2. "Move a point": does dragging a white circle work, and feel right?
 3. Does a click ever get lost, or count twice?
@@ -100,5 +101,6 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, Sean, 3:40 AM: "Now when Sean zooms in, the image isn't updating correctly underneath". Repaired as B011: the map has one picture per whole zoom level and changes at the level itself, so the zoom now settles on whole levels and is never rounded up.
 - 2027-01-01, T002, first round (Sean, 3:27 AM), steps 1 to 3 done, stuck at step 4. "Suggest showing zoom level. [...] Sean cannot tell what zoom level 19 or 20 is by using the zoom in or zoom out utility." "Having a LOT of trouble at Roads and Junctions panel figuring out how to draw a road. Double-clicking on "Make one road" button doesn't seem to work, "Draw a road" doesn't seem to work, and "Move a point" doesn't work (and is especially confusing with dotted lines, since cannot see where points are)." Repaired as B009 and B010, in Documents/Claude/work_queue.md.
 - 2027-01-01, Claude: first version.

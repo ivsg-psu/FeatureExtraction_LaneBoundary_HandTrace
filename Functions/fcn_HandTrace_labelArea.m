@@ -415,12 +415,19 @@ windowHandle.WindowButtonDownFcn = @(~,~) fcn_INTERNAL_mouseDown(windowHandle);
 windowHandle.WindowButtonMotionFcn = @(~,~) fcn_INTERNAL_mouseMove(windowHandle);
 windowHandle.WindowButtonUpFcn = @(~,~) fcn_INTERNAL_mouseUp(windowHandle);
 windowHandle.WindowKeyPressFcn = @(~,event) fcn_INTERNAL_key(windowHandle,event);
+
+% A moment after the wheel stops, the zoom is settled (fcn_INTERNAL_settleZoom)
+zoomTimer = timer('StartDelay',0.35,'ExecutionMode','singleShot','Name','HandTraceZoom', ...
+    'TimerFcn',@(~,~) fcn_INTERNAL_settleZoom(windowHandle));
+setappdata(windowHandle,'zoomTimer',zoomTimer);
+setappdata(windowHandle,'settledZoom',zoomLevel);
+windowHandle.DeleteFcn = @(~,~) fcn_INTERNAL_stopTimer(zoomTimer);
+windowHandle.WindowScrollWheelFcn = @(~,~) fcn_INTERNAL_zoomChanged(windowHandle);
 try
-    % Keeps the zoom level on the line below the map current while the wheel turns
-    zoomListener = addlistener(state.Map,'ZoomLevel','PostSet',@(~,~) fcn_INTERNAL_showZoom(windowHandle));
+    zoomListener = addlistener(state.Map,'ZoomLevel','PostSet',@(~,~) fcn_INTERNAL_zoomChanged(windowHandle));
     setappdata(windowHandle,'zoomListener',zoomListener);
 catch
-    % Without it, the zoom level is updated when the mouse moves
+    % Without it, the wheel and the movement of the mouse are enough
 end
 fcn_INTERNAL_showZoom(windowHandle);
 end % Ends fcn_INTERNAL_buildWindow
@@ -440,12 +447,14 @@ function fcn_INTERNAL_showZoom(windowHandle)
 state = windowHandle.UserData;
 zoomLevel = state.Map.ZoomLevel;
 cmPerPixel = 100*156543.03*cosd(state.Map.MapCenter(1))/2^zoomLevel;
-if zoomLevel>=19.95
+% The map changes to its sharper picture at 20 exactly (measured). So the number
+% is never rounded up: 19.96 is shown as 19.9.
+if zoomLevel>=20
     advice = 'sharp enough to trace paint'; textColor = [0.05 0.42 0.25];
 else
     advice = 'for paint, zoom in to 20 or more'; textColor = [0.70 0.33 0];
 end
-text = sprintf('Zoom level %.1f  (1 pixel = %.0f cm):  %s',zoomLevel,cmPerPixel,advice);
+text = sprintf('Zoom level %.1f  (1 pixel = %.0f cm):  %s',floor(zoomLevel*10+1e-6)/10,cmPerPixel,advice);
 if ~strcmp(state.Zoom.Text,text)
     state.Zoom.Text = text;
     state.Zoom.FontColor = textColor;
@@ -454,15 +463,60 @@ end % Ends fcn_INTERNAL_showZoom
 
 %% fcn_INTERNAL_zoom
 function fcn_INTERNAL_zoom(windowHandle, change)
-% The zoom buttons: one level in or out; 0 goes to level 20
+% The zoom buttons: to the next whole level in or out; 0 goes to level 20. The
+% map has one picture per whole level, so in-between values only blur it.
 mapAxes = windowHandle.UserData.Map;
+zoomLevel = mapAxes.ZoomLevel;
 if change==0
-    mapAxes.ZoomLevel = 20;
+    zoomLevel = 20;
+elseif change>0
+    zoomLevel = floor(zoomLevel+0.01)+1;
 else
-    mapAxes.ZoomLevel = min(max(mapAxes.ZoomLevel+change,1),23);
+    zoomLevel = ceil(zoomLevel-0.01)-1;
 end
-fcn_INTERNAL_showZoom(windowHandle);
+mapAxes.ZoomLevel = min(max(zoomLevel,1),23);
+fcn_INTERNAL_settleZoom(windowHandle);
 end % Ends fcn_INTERNAL_zoom
+
+%% fcn_INTERNAL_zoomChanged
+function fcn_INTERNAL_zoomChanged(windowHandle)
+% The zoom is changing: wait until it has been still for a moment
+zoomTimer = getappdata(windowHandle,'zoomTimer');
+if isempty(zoomTimer) || ~isvalid(zoomTimer) || getappdata(windowHandle,'settledZoom')==windowHandle.UserData.Map.ZoomLevel
+    return
+end
+stop(zoomTimer);
+start(zoomTimer);
+end % Ends fcn_INTERNAL_zoomChanged
+
+%% fcn_INTERNAL_settleZoom
+function fcn_INTERNAL_settleZoom(windowHandle)
+% After a zoom: a value just below a whole level goes up to it, where the
+% sharper picture starts. Then the level is set once more, a hair higher, so
+% that the map fetches the picture that belongs to it.
+if ~isvalid(windowHandle)
+    return
+end
+mapAxes = windowHandle.UserData.Map;
+zoomLevel = mapAxes.ZoomLevel;
+if ceil(zoomLevel)-zoomLevel<=0.1
+    zoomLevel = ceil(zoomLevel);
+end
+zoomLevel = zoomLevel+0.0001;
+setappdata(windowHandle,'settledZoom',zoomLevel);
+mapAxes.ZoomLevel = zoomLevel;
+fcn_INTERNAL_showZoom(windowHandle);
+drawnow limitrate
+end % Ends fcn_INTERNAL_settleZoom
+
+%% fcn_INTERNAL_stopTimer
+function fcn_INTERNAL_stopTimer(zoomTimer)
+% When the window closes
+if isvalid(zoomTimer)
+    stop(zoomTimer);
+    delete(zoomTimer);
+end
+end % Ends fcn_INTERNAL_stopTimer
 
 %% fcn_INTERNAL_showRows
 function fcn_INTERNAL_showRows(windowHandle)
@@ -857,6 +911,7 @@ elseif strcmp(state.Mode,'correct') && ~isempty(mouse.Drag)
     fcn_INTERNAL_showDrawing(windowHandle,state.Map.CurrentPoint(1,1:2));
 end
 fcn_INTERNAL_showZoom(windowHandle);
+fcn_INTERNAL_zoomChanged(windowHandle);
 latLon = state.Map.CurrentPoint(1,1:2);
 state.Place.Text = sprintf('Mouse at %.6f, %.6f',latLon);
 end % Ends fcn_INTERNAL_mouseMove
