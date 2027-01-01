@@ -63,7 +63,8 @@ tool.Finish();
 tool.Press('answerDone');
 tool.Press('roadsFromPaths');                                  % 4  one road from each path
 tool.Press('answerDone');
-tool.Press('setLanes');                                        % 5  two lanes of 3.6 m
+tool.Set('laneWidth',10);                                      % 5  two lanes of 10 ft
+tool.Set('shoulderRight',2);                                   %    and a right shoulder of 2 ft
 tool.Press('answerDone');
 tool.Press('usualPaint');                                      %    the usual lines, at once
 tool.Press('answerDone');
@@ -75,6 +76,8 @@ labels = tool.Labels();
 assert(isempty(missing));
 assert(isequal({boxes.State},{'done','done','done','done','done','done','none'}));
 assert(isequal(numel(labels.Road(1).Paint.Items),3));
+settings = labels.Road(1).Lanes.Items.Settings;
+assert(abs(settings.LaneWidth-10*0.3048)<1e-12 && abs(settings.ShoulderRight-2*0.3048)<1e-12);  % saved in meters
 assert(all([labels.Road(1).Paint.Items.Checked]));
 assert(strcmp(labels.Road(1).Paint.Items(1).MadeBy,'helper'));
 assert(~isempty(labels.Road(1).Paint.Items(1).Date));
@@ -214,11 +217,17 @@ tool.Open('Road','Paint',1);
 tool.Press('usualPaint'); tool.Press('answerDone');
 tool.Open('Road','Lanes',1);
 tool.Set('lanesForward',2);
-tool.Press('setLanes');
 labels = tool.Labels();
 assert(strcmp(labels.Road(1).Paint.Answer,'checkAgain'));
 assert(isequal(numel(labels.Road(1).Paint.Items),3));
 assert(strcmp(labels.Road(2).Paint.Answer,'notLooked'));
+
+% The usual lines again: the old ones go, although they were accepted; no
+% line lies on top of another
+tool.Open('Road','Paint',1);
+tool.Press('usualPaint');
+labels = tool.Labels();
+assert(isequal({labels.Road(1).Paint.Items.Type},{'White right edge line','Double solid yellow','Broken white','White right edge line'}));
 delete(windowHandle); delete(labelFile);
 
 %% TEST case: "nothing there" and "done" cannot contradict the labels
@@ -309,7 +318,7 @@ tool.Press('roadsFromPaths');
 labels = tool.Labels();
 assert(isscalar(labels.Road));
 settings = labels.Road.Lanes.Items.Settings;
-assert(settings.LanesForward==1 && settings.LanesBackward==1 && abs(settings.LaneWidth-3.4)<0.05);
+assert(settings.LanesForward==1 && settings.LanesBackward==1 && abs(settings.LaneWidth-11*0.3048)<1e-9);  % to the nearest foot
 assert(all(abs(labels.Road.Lanes.Items.LatLon(:,2)+77.83698)<1e-7));
 state = windowHandle.UserData;
 assert(contains(state.Message.Text,'Road 1 from 2 path(s)'));
@@ -398,8 +407,105 @@ assert(strcmp(labels.Road(2).Lanes.Answer,'present'));
 assert(labels.Road(1).Lanes.Items.Settings.LanesForward==1);
 delete(windowHandle); delete(labelFile);
 
-%% TEST case: wrong inputs are errors, and leave no window behind
+%% TEST case: a change of the lanes shows on the map at once, in thin solid lines
 figNum = 20015;
+titleString = sprintf('TEST case: a change of the lanes shows on the map at once, in thin solid lines');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+tool.Open('Road','Lanes',2);
+state = windowHandle.UserData;
+countLines = @() numel(findall(state.Map,'Type','line','Tag','label','LineWidth',1.2));
+widest = @() max(arrayfun(@(line) max(line.LongitudeData),findall(state.Map,'Type','line','Tag','label','LineWidth',1.2)));
+assert(countLines()==6);                 % three borders for each of two roads
+before = widest();
+tool.Set('laneWidth',14);
+metersWider = (widest()-before)*111320*cosd(40.863);
+assert(abs(metersWider-2*0.3048)<0.01);  % road 2 runs north-south: its right border moved 2 ft
+tool.Set('shoulderLeft',4); tool.Set('shoulderRight',8);
+assert(countLines()==8);                 % and two edges of shoulders
+tool.Set('lanesForward',2);
+assert(countLines()==9);
+assert(all(strcmp(get(findall(state.Map,'Type','line','Tag','label'),'LineStyle'),'-') | strcmp(get(findall(state.Map,'Type','line','Tag','label'),'LineStyle'),'none')));
+% No lanes at all is refused, and the number goes back
+tool.Set('lanesBackward',0); tool.Set('lanesForward',0);
+labels = tool.Labels();
+assert(labels.Road(2).Lanes.Items.Settings.LanesForward==2);
+assert(get(findall(windowHandle,'Tag','lanesForward'),'Value')==2);
+
+% One number for all roads leaves their other numbers alone
+tool.Open('Road','Lanes',0);
+tool.Set('laneWidth',11);
+labels = tool.Labels();
+settings = arrayfun(@(road) road.Lanes.Items.Settings,labels.Road);
+assert(all(abs([settings.LaneWidth]-11*0.3048)<1e-12));
+assert(isequal([settings.LanesForward],[1 2]));
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: each painted line has its name, can be chosen, and can change its kind
+figNum = 20016;
+titleString = sprintf('TEST case: each painted line has its name, can be chosen, and can change its kind');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+tool.Open('Road','Lanes',1); tool.Set('shoulderRight',6); tool.Press('answerDone');
+tool.Press('usualPaint');
+state = windowHandle.UserData;
+lineList = findall(windowHandle,'Tag','lineList');
+assert(isequal(lineList.Items,{'1  White edge line, left  ?','2  Double solid yellow  ?','3  White edge line, right  ?'}));  % none for the shoulder
+mapTexts = get(findall(state.Map,'Type','text','Tag','label'),'String');
+assert(any(strcmp(mapTexts,'  2  Double solid yellow  ? ')));
+tool.Press('changeKind');
+assert(contains(state.Message.Text,'choose a line'));
+tool.Set('lineList',[1 2]);
+tool.Set('paintType','Broken yellow');
+tool.Press('changeKind');
+labels = tool.Labels();
+assert(strcmp(labels.Road(1).Paint.Items(2).Type,'Broken yellow'));
+assert(strcmp(labels.Road(1).Paint.Items(2).MadeBy,'helper, corrected'));
+assert(strcmp(lineList.Items{2},'2  Broken yellow'));
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: from Check, a click opens what is missing, and "Save and close" closes
+figNum = 20017;
+titleString = sprintf('TEST case: from Check, a click opens what is missing, and "Save and close" closes');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+tool.Open('Area','Check',1);
+list = findall(windowHandle,'Tag','missing');
+which = find(strcmp(list.Items,'Road 2, objects: nobody has looked yet'));
+tool.Set('missing',list.ItemsData(which));
+state = windowHandle.UserData;
+assert(strcmp(state.Current.Step,'Objects') && state.Current.Index==2);
+labels = tool.Labels();
+tool.Open('Area','Check',1);
+tool.Press('finish');
+assert(~isvalid(windowHandle));
+saved = load(labelFile);
+assert(isequal(saved.labels,labels));
+delete(labelFile);
+
+%% TEST case: labels saved before there were shoulders still open
+figNum = 20018;
+titleString = sprintf('TEST case: labels saved before there were shoulders still open');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+for ith_road = 1:2
+    labels.Road(ith_road).Lanes.Items.Settings = struct('LanesForward',1,'LanesBackward',1,'LaneWidth',3);
+end
+save(labelFile,'labels');
+[windowHandle, tool] = fcn_HandTrace_labelArea(LabelFile=labelFile, Visible='off');
+tool.Open('Road','Lanes',1);
+assert(abs(get(findall(windowHandle,'Tag','laneWidth'),'Value')-9.84)<1e-9);
+assert(get(findall(windowHandle,'Tag','shoulderLeft'),'Value')==0);
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: wrong inputs are errors, and leave no window behind
+figNum = 20019;
 titleString = sprintf('TEST case: wrong inputs are errors, and leave no window behind');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 

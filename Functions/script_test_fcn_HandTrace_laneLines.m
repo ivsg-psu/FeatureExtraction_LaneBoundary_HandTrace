@@ -123,8 +123,19 @@ for ith_forward = 0:3
     end
 end
 
-%% TEST case: wrong inputs are errors
+%% TEST case: shoulders lie outside the lanes, each with its own width, and have no paint
 figNum = 20005;
+titleString = sprintf('TEST case: shoulders lie outside the lanes, each with its own width, and have no paint');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+lines = fcn_HandTrace_laneLines([40.86 -77.83; 40.861 -77.83],LaneWidth=3,ShoulderLeft=1,ShoulderRight=2.5);
+assert(max(abs([lines.Offset]-[-4 -3 0 3 5.5]))<1e-12);
+assert(isequal({lines.Paint},{'','White right edge line','Double solid yellow','White right edge line',''}));
+metersEast = (lines(end).LatLon(1,2)+77.83)*111320*cosd(40.86);
+assert(abs(metersEast-5.5)<0.05);
+
+%% TEST case: wrong inputs are errors
+figNum = 20006;
 titleString = sprintf('TEST case: wrong inputs are errors');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 
@@ -134,6 +145,7 @@ badCases = {
     {[40 -77; 41 NaN]};                         % not a number
     {good, 'LanesForward', 1.5};                % half a lane
     {good, 'LanesForward', 0, 'LanesBackward', 0}; % no lanes
+    {good, 'ShoulderLeft', -1};                 % less than none
     {good, 'LaneWidth', 0}};                    % no width
 for ith_case = 1:numel(badCases)
     errorID = '';

@@ -33,8 +33,9 @@ function roads = fcn_HandTrace_roadsFromPaths(paths, options)
 %        CenterLine    - N x 2, [latitude longitude]
 %        LanesForward  - lanes in the direction of the center line
 %        LanesBackward - lanes the other way
-%        LaneWidth     - in meters: the distance between the paths, if that is
-%                        a usual lane width (2.5 to 4.5 m); otherwise 3.6
+%        LaneWidth     - in meters: the distance between the paths, to the
+%                        nearest foot, if that is a usual lane width (2.5 to
+%                        4.5 m); otherwise 12 ft
 %        Paths         - which paths it was made from
 %
 % DEPENDENCIES:
@@ -147,7 +148,9 @@ end
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-roads = repmat(struct('CenterLine',zeros(0,2),'LanesForward',1,'LanesBackward',1,'LaneWidth',3.6,'Paths',[]),0,1);
+foot = 0.3048;            % meters
+usualWidth = 12*foot;
+roads = repmat(struct('CenterLine',zeros(0,2),'LanesForward',1,'LanesBackward',1,'LaneWidth',usualWidth,'Paths',[]),0,1);
 numPaths = numel(paths);
 
 % In meters, [east north], all from the same origin
@@ -178,7 +181,7 @@ end
 groupOfPath = conncomp(graph(areNeighbors));
 for ith_group = 1:max([groupOfPath 0])
     members = find(groupOfPath==ith_group);
-    road = struct('CenterLine',paths{members(1)},'LanesForward',1,'LanesBackward',1,'LaneWidth',3.6,'Paths',members);
+    road = struct('CenterLine',paths{members(1)},'LanesForward',1,'LanesBackward',1,'LaneWidth',usualWidth,'Paths',members);
     if numel(members)>1
         % The longest path is the measure (the first one of about equal
         % length): how far to its right is each path (negative: to the left),
@@ -202,7 +205,7 @@ for ith_group = 1:max([groupOfPath 0])
         road.LanesBackward = numel(backward);
         spacing = diff(sort([forward backward]));
         if ~isempty(spacing) && median(spacing)>=2.5 && median(spacing)<=4.5
-            road.LaneWidth = round(median(spacing),1);
+            road.LaneWidth = round(median(spacing)/foot)*foot;
         end
 
         % The center line: between the two directions, or the left edge of a

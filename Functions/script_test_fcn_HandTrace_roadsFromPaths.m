@@ -82,7 +82,7 @@ fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 path = [40.86 -77.83; 40.861 -77.83];
 roads = fcn_HandTrace_roadsFromPaths({path});
 assert(isequal(roads.CenterLine,path));
-assert(isequal([roads.LanesForward roads.LanesBackward roads.LaneWidth],[1 1 3.6]));
+assert(isequal([roads.LanesForward roads.LanesBackward roads.LaneWidth],[1 1 12*0.3048]));
 assert(isempty(fcn_HandTrace_roadsFromPaths({})));
 
 %% TEST case: lanes are counted, each way, with their width
@@ -96,7 +96,7 @@ north = @(meters) [40.86 lon(meters); 40.861 lon(meters)];
 south = @(meters) flipud(north(meters));
 roads = fcn_HandTrace_roadsFromPaths({south(-7), north(0), south(-3.5), north(3.5)});
 assert(isscalar(roads));
-assert(isequal(roads.LaneWidth,3.5));
+assert(abs(roads.LaneWidth-11*0.3048)<1e-9);   % 3.5 m is 11.5 ft; the nearest foot is 11
 center = (mean(roads.CenterLine(:,2))+77.83)*111320*cosd(40.86);
 assert(abs(center+1.75)<0.02);
 assert(roads.LanesForward==2 && roads.LanesBackward==2);
@@ -109,7 +109,7 @@ fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 roads = fcn_HandTrace_roadsFromPaths({north(0), north(3.6)});
 assert(roads.LanesForward==2 && roads.LanesBackward==0);
 center = (mean(roads.CenterLine(:,2))+77.83)*111320*cosd(40.86);
-assert(abs(center+1.8)<0.02);
+assert(abs(center+6*0.3048)<0.02);
 
 %% TEST case: crossing paths, and paths far apart, stay separate roads
 figNum = 20004;

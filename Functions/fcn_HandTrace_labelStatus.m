@@ -1,4 +1,4 @@
-function [boxes, missing] = fcn_HandTrace_labelStatus(labels, options)
+function [boxes, missing, missingBox] = fcn_HandTrace_labelStatus(labels, options)
 % fcn_HandTrace_labelStatus
 % Says for each step of a set of labels whether it is done, open or locked.
 %
@@ -9,7 +9,8 @@ function [boxes, missing] = fcn_HandTrace_labelStatus(labels, options)
 %
 % FORMAT:
 %
-%       [boxes, missing] = fcn_HandTrace_labelStatus(labels, (FigNum=figNum))
+%       [boxes, missing, missingBox] = fcn_HandTrace_labelStatus(labels, ...
+%           (FigNum=figNum))
 %
 % INPUTS:
 %
@@ -34,6 +35,8 @@ function [boxes, missing] = fcn_HandTrace_labelStatus(labels, options)
 %      a look: steps without an answer, steps to check again, and what a
 %      helper made that nobody has accepted
 %
+%      missingBox: for each text in missing, which entry of boxes it is about
+%
 % DEPENDENCIES:
 %
 %      (none)
@@ -52,6 +55,7 @@ function [boxes, missing] = fcn_HandTrace_labelStatus(labels, options)
 %
 % 2027_01_01 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - wrote the code, for fcn_HandTrace_labelArea
+% - added missingBox, so that a click on what is missing can open its step
 
 % TO-DO:
 %
@@ -129,12 +133,13 @@ end
 
 boxes = repmat(struct('Kind','','Index',0,'Name','','Step','','State',''),0,1);
 missing = {};
+missingBox = zeros(0,1);
 
 % The steps of the area: each needs the one before it
 isReady = true;
 areaSteps = {'Outline','InOut','Paths','Split'};
 for ith_step = 1:numel(areaSteps)
-    addStep('Area',1,'Whole area',areaSteps{ith_step},labels.Area.(areaSteps{ith_step}),isReady);
+    fcn_INTERNAL_addStep('Area',1,'Whole area',areaSteps{ith_step},labels.Area.(areaSteps{ith_step}),isReady);
     isReady = fcn_INTERNAL_hasAnswer(labels.Area.(areaSteps{ith_step}));
 end
 
@@ -144,15 +149,15 @@ for ith_road = 1:numel(labels.Road)
     road = labels.Road(ith_road);
     lanesKnown = fcn_INTERNAL_hasAnswer(road.Lanes);
     allLanesKnown = allLanesKnown && lanesKnown;
-    addStep('Road',ith_road,road.Name,'Lanes',road.Lanes,true);
-    addStep('Road',ith_road,road.Name,'Paint',road.Paint,lanesKnown);
-    addStep('Road',ith_road,road.Name,'Objects',road.Objects,lanesKnown);
+    fcn_INTERNAL_addStep('Road',ith_road,road.Name,'Lanes',road.Lanes,true);
+    fcn_INTERNAL_addStep('Road',ith_road,road.Name,'Paint',road.Paint,lanesKnown);
+    fcn_INTERNAL_addStep('Road',ith_road,road.Name,'Objects',road.Objects,lanesKnown);
 end
 
 % Each junction needs the lanes of the roads
 for ith_junction = 1:numel(labels.Junction)
     junction = labels.Junction(ith_junction);
-    addStep('Junction',ith_junction,junction.Name,'Connections',junction.Connections,allLanesKnown);
+    fcn_INTERNAL_addStep('Junction',ith_junction,junction.Name,'Connections',junction.Connections,allLanesKnown);
 end
 
 %% Plot the results (for debugging)?
@@ -174,17 +179,19 @@ if flag_do_debug
 end
 
     % Adds one box, and what it is missing (nested: it extends both outputs)
-    function addStep(kind, index, name, stepName, step, isOpen)
+    function fcn_INTERNAL_addStep(kind, index, name, stepName, step, isOpen)
         [state, note] = fcn_INTERNAL_stepState(step, isOpen);
         boxes(end+1,1) = struct('Kind',kind,'Index',index,'Name',name,'Step',stepName,'State',state);
         if ~isempty(note)
             missing{end+1,1} = sprintf('%s, %s: %s', name, lower(fcn_INTERNAL_stepWords(stepName)), note);
+            missingBox(end+1,1) = numel(boxes);
         end
         numUnchecked = sum(~[step.Items.Checked]);
         if numUnchecked>0
             missing{end+1,1} = sprintf('%s, %s: %.0f made by a helper, not accepted yet', name, lower(fcn_INTERNAL_stepWords(stepName)), numUnchecked);
+            missingBox(end+1,1) = numel(boxes);
         end
-    end % Ends addStep
+    end % Ends fcn_INTERNAL_addStep
 
 end % Ends main function
 

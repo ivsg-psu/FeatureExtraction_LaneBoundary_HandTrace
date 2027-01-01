@@ -50,7 +50,8 @@ function emptyPart = fcn_HandTrace_emptyLabels(options)
 %                 Type     - what it is, such as 'Double solid yellow'
 %                 LatLon   - its points, N x 2, [latitude longitude], degrees
 %                 Settings - a structure with more values, such as LaneWidth
-%                 MadeBy   - 'hand' or 'helper'
+%                 MadeBy   - 'hand', 'helper' or 'helper, corrected' (by a
+%                            person)
 %                 Checked  - false until a person accepts what a helper made
 %                 Author, Date, Picture - who made it, when (local time), and
 %                            from which map picture

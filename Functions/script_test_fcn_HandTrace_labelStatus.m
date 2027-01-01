@@ -114,8 +114,10 @@ item = fcn_HandTrace_emptyLabels(Part='item');
 item.Checked = false;
 labels.Area.Outline.Items = [item; item];
 labels.Area.Outline.Answer = 'present';
-[~, missing] = fcn_HandTrace_labelStatus(labels);
+[boxes, missing, missingBox] = fcn_HandTrace_labelStatus(labels);
 assert(isequal(missing{1},'Whole area, outline: 2 made by a helper, not accepted yet'));
+assert(isequal(numel(missingBox),numel(missing)));
+assert(strcmp(boxes(missingBox(1)).Step,'Outline') && strcmp(boxes(missingBox(2)).Step,'InOut'));
 
 %% TEST case: wrong inputs are errors
 figNum = 20004;

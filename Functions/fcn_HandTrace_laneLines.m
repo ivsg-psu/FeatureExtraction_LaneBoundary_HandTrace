@@ -11,7 +11,8 @@ function lines = fcn_HandTrace_laneLines(centerLine, options)
 %
 %       lines = fcn_HandTrace_laneLines(centerLine, ...
 %           (LanesForward=lanesForward), (LanesBackward=lanesBackward), ...
-%           (LaneWidth=laneWidth), (FigNum=figNum))
+%           (LaneWidth=laneWidth), (ShoulderLeft=shoulderLeft), ...
+%           (ShoulderRight=shoulderRight), (FigNum=figNum))
 %
 % INPUTS:
 %
@@ -28,20 +29,26 @@ function lines = fcn_HandTrace_laneLines(centerLine, options)
 %      LanesBackward: the number of lanes that go backward; they lie to the
 %      left. 0 means a one-way road. Default is 1.
 %
-%      LaneWidth: the width of each lane, in meters. Default is 3.6 (12 ft).
+%      LaneWidth: the width of each lane, in meters. Default is 3.6576,
+%      which is 12 ft exactly, the usual width in the US.
+%
+%      ShoulderLeft, ShoulderRight: the width of the paved shoulder on each
+%      side, seen forward, in meters. Default is 0: no shoulder.
 %
 %      FigNum: the number of the figure to plot the lines in. Default is []:
 %      no plot. If set to -1, no plot, and the input checks are skipped.
 %
 % OUTPUTS:
 %
-%      lines: a structure array, one entry per lane border, from the left
-%      edge of the road to the right edge, with the fields
+%      lines: a structure array, one entry per lane border, and one per outer
+%      edge of a shoulder, from the left edge of the road to the right edge,
+%      with the fields
 %        LatLon  - the line, N x 2, [latitude longitude] in degrees
 %        Offset  - its distance from the center line, in meters; positive is
 %                  to the right, seen forward
 %        Paint   - the usual paint there, a name that
-%                  fcn_HandTrace_standardMarkings lists
+%                  fcn_HandTrace_standardMarkings lists; '' at the outer
+%                  edge of a shoulder, where there usually is none
 %
 % DEPENDENCIES:
 %
@@ -61,6 +68,7 @@ function lines = fcn_HandTrace_laneLines(centerLine, options)
 %
 % 2027_01_01 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - wrote the code, for fcn_HandTrace_labelArea
+% - added shoulders, each with its own width; the usual lane is 12 ft exactly
 
 % TO-DO:
 %
@@ -76,7 +84,9 @@ arguments
     centerLine
     options.LanesForward = 1
     options.LanesBackward = 1
-    options.LaneWidth = 3.6   % meters
+    options.LaneWidth = 12*0.3048   % meters; 12 ft
+    options.ShoulderLeft = 0        % meters
+    options.ShoulderRight = 0       % meters
     options.FigNum = []       % Figure to plot in; [] for no plot, -1 to also skip the checks
 end
 
@@ -138,6 +148,12 @@ if 0==flag_max_speed
         end
         if ~isnumeric(options.LaneWidth) || ~isscalar(options.LaneWidth) || ~(options.LaneWidth>0 && options.LaneWidth<20)
             error('HandTrace:laneLines:badOption', 'LaneWidth must be one number, in meters, between 0 and 20.');
+        end
+        shoulders = {options.ShoulderLeft, options.ShoulderRight};
+        for ith_side = 1:2
+            if ~isnumeric(shoulders{ith_side}) || ~isscalar(shoulders{ith_side}) || ~(shoulders{ith_side}>=0 && shoulders{ith_side}<20)
+                error('HandTrace:laneLines:badOption', 'ShoulderLeft and ShoulderRight must each be one number, in meters, from 0 to 20.');
+            end
         end
     end
 end
@@ -218,6 +234,21 @@ for ith_line = 1:numel(borders)
     lines(ith_line).Paint = paint;
 end
 
+% The outer edges of the shoulders, beyond the lanes
+outerEdge = struct('LatLon',zeros(0,2),'Offset',0,'Paint','');
+if options.ShoulderLeft>0
+    outerEdge.Offset = -numBack*options.LaneWidth-options.ShoulderLeft;
+    shifted = eastNorth+outerEdge.Offset*toTheRight;
+    outerEdge.LatLon = origin+shifted(:,[2 1])./metersPerDegree;
+    lines = [outerEdge; lines];
+end
+if options.ShoulderRight>0
+    outerEdge.Offset = numAhead*options.LaneWidth+options.ShoulderRight;
+    shifted = eastNorth+outerEdge.Offset*toTheRight;
+    outerEdge.LatLon = origin+shifted(:,[2 1])./metersPerDegree;
+    lines = [lines; outerEdge];
+end
+
 %% Plot the results (for debugging)?
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %   _____       _
@@ -241,8 +272,10 @@ if flag_do_plots
         if contains(lower(lines(ith_line).Paint),'yellow'), lineColor = [1 0.8 0]; end
         lineStyle = '-';
         if contains(lines(ith_line).Paint,'Broken'), lineStyle = '--'; end
+        lineName = lines(ith_line).Paint;
+        if isempty(lineName), lineName = 'Edge of the shoulder (no paint)'; lineColor = [0.3 1 0.8]; end
         geoplot(mapAxes, lines(ith_line).LatLon(:,1), lines(ith_line).LatLon(:,2), lineStyle, ...
-            'Color',lineColor, 'LineWidth',2, 'DisplayName',lines(ith_line).Paint);
+            'Color',lineColor, 'LineWidth',2, 'DisplayName',lineName);
     end
     legend(mapAxes,'Location','best');
     title(mapAxes,'The borders of the lanes, with their usual paint');

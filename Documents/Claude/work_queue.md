@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2027-01-01)
-Next IDs: Q026 · S001 · W026 · D025 · T003 · B012 · L002 · R001
+Next IDs: Q027 · S001 · W026 · D025 · T003 · B014 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -29,14 +29,14 @@ Next IDs: Q026 · S001 · W026 · D025 · T003 · B012 · L002 · R001
 - **How:** Layout F4 as a working tool, `fcn_HandTrace_labelArea`, tried on one real place after another (D023, D024). F5 later, as a second view.
 - **Then:** The next place: a simple intersection on or near the test track.
 - **Next by:** Sean
-- **Next:** T002b, in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+- **Next:** T002c, in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
 - **Sean's part:** Heavy: trying the tool on real places
 - **Can start:** now
-- **Waits on:** Sean's findings from T002b
-- **As of:** 2027-01-01 03:36
+- **Waits on:** Sean's findings from T002c
+- **As of:** 2027-01-01 04:25
 - **W-items:**
-  - T002b (Sean): go on with the road beside the test track from step 4 to "Check", with the repaired tool
-  - W021 (Claude, waiting): the first version of fcn_HandTrace_labelArea works in a person's hands on the road beside the test track; Resumes when: T002b is done
+  - T002c (Sean): lanes with shoulders, named paint, and "Save and close", on the road beside the test track
+  - W021 (Claude, waiting): the first version of fcn_HandTrace_labelArea works in a person's hands on the road beside the test track; Resumes when: T002c is done
   - W024 (Claude, ready): a button moves the guessed paint onto the paint in the picture, for all roads at once; tested on the road beside the test track
   - W025 (Claude, later): a helper fills a row of parking stalls from the first one; after it, stalls found in the picture (Sean: RANSAC or Hough transform, D023)
   - W023 (Claude, later): a small test shows whether VDClass' parking code gives drivable turns into one Reber stall, for a car and a bus shape, without crossing the lot's edge (design file, section 6)
@@ -88,7 +88,7 @@ Next IDs: Q026 · S001 · W026 · D025 · T003 · B012 · L002 · R001
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- **T002b**: go on with the road beside the test track from step 4, with the repaired `fcn_HandTrace_labelArea`; steps and what to judge are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+- **T002c**: lanes with shoulders, named paint, and "Save and close", on the road beside the test track with `fcn_HandTrace_labelArea`; steps and what to judge are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
@@ -110,7 +110,10 @@ Next IDs: Q026 · S001 · W026 · D025 · T003 · B012 · L002 · R001
 - **Kept as they are, by choice, for the release notes:** `directedPathTwoWay` entries are drawn like one-way paths, since the drawing library has no two-way type. Two old wishes stay in the main demo's TO-DO: a way to compare maps, and a complete list of lane markings (USA: W018; EU: not started).
 
 ## Finished (newest first)
-- 2027-01-01 B011: the labeling tool said "Zoom level 20.0, sharp enough" over the older, blurred picture (Sean, 3:40 AM, with a screenshot). Measured hidden: the map changes to the sharp picture at 20 exactly, and 19.96 was shown as 20.0. That Sean's value was just below 20 is likely, not proven. Fix: the number is never rounded up; the buttons go to whole levels; after the wheel stops, a value within 0.1 below a whole level goes up to it, and the level is set again so that the map redraws. Guard: test case 20013.
+- 2027-01-01 T002b (Sean, 4:13 AM): the first real road labeled from start to end. Sean's nine points, in the design file's Change log, are done: lanes in feet, shoulders, changes shown at once, solid thin borders, named paint, "Save and close". Guard: test cases 20015 to 20018.
+- 2027-01-01 B012: the map could not be moved while "Move a point" was on (Sean, T002b: "Unable to pan"; that the tool was on then is Claude's guess). Fix: dragging moves the map, except on a point. Not testable without a real mouse: in T002c.
+- 2027-01-01 B013: "the usual lines" came on top of the earlier ones, if those had been accepted (found while fixing T002b's point about shoulders). Fix: the helper replaces its own lines; corrected ones stay. Guard: test case 20005.
+- 2027-01-01 B011: the labeling tool said "Zoom level 20.0, sharp enough" over the older, blurred picture (Sean, 3:40 AM, with a screenshot). Measured hidden: the map changes to the sharp picture at 20 exactly, and 19.96 was shown as 20.0. That Sean's value was just below 20 is likely, not proven. Fix: the number is never rounded up; the buttons go to whole levels; after the wheel stops, a value within 0.1 below a whole level goes up to it, and the level is set again so that the map redraws. Guard: test case 20013. Confirmed by Sean at 4:01 AM: "Picture is sharp at zoom level 20 now".
 - 2027-01-01 B009: "Move a point" did nothing in the roads step of the labeling tool (Sean, T002). Cause: the code left that step out, but showed the button. Fix: center lines and junctions can be moved there, and points are always shown. Guard: test case 20011.
 - 2027-01-01 B010: in the same step, making or drawing roads seemed to do nothing (Sean, T002). On a copy of Sean's labels the code did make the roads, so the exact cause in Sean's window is not proven. Repaired, as the likely causes: one path per direction gave two roads on top of each other; replies were small and far from the button; a press of the mouse could write back old data over a button's result; clicks on the map's toolbar counted as points. Guard: test cases 20010, 20012, and the test of fcn_HandTrace_roadsFromPaths.
 - 2027-01-01 The Think session on the guided interface, held 2026-12-31 to 2027-01-01 (D021, D022; Q022 answered A), and W021's first half: nine mock-up pictures.

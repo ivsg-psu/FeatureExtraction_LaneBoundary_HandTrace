@@ -95,6 +95,9 @@ function [windowHandle, tool] = fcn_HandTrace_labelArea(options)
 % - after Sean's first use: the zoom level is shown; paths side by side make
 %   % one road; points are shown, and can be moved in the roads step too; the
 %   % tool in use is orange; every press gets an answer
+% - after Sean's second use: lanes in feet, with shoulders, and shown at once;
+%   % thin solid borders; each painted line has its name; the map can be moved
+%   % while moving points; "Save and close"
 
 % TO-DO:
 %
@@ -220,6 +223,7 @@ state.Mode = '';                                % '', 'draw', 'correct' or 'remo
 state.Draw = struct('Type','','Shape','line');  % what is being drawn
 state.Points = zeros(0,2);
 state.ToolTag = '';                             % the button of the tool in use
+state.Chosen = zeros(0,2);                      % the painted line chosen in the list: [road item]
 state.Markings = fcn_HandTrace_standardMarkings(FigNum=-1);
 
 windowHandle = uifigure('Name','HandTrace: label an area', 'Position',[60 60 1280 800], ...
@@ -238,7 +242,7 @@ end
 % What a person does with the mouse, as functions
 tool.Open = @(kind,step,index) fcn_INTERNAL_openBox(windowHandle,kind,step,index);
 tool.Press = @(tag) fcn_INTERNAL_press(windowHandle,tag);
-tool.Set = @(tag,value) set(findall(windowHandle,'Tag',tag),'Value',value);
+tool.Set = @(tag,value) fcn_INTERNAL_setField(windowHandle,tag,value);
 tool.Click = @(latLon) fcn_INTERNAL_clicks(windowHandle,latLon);
 tool.Finish = @() fcn_INTERNAL_finishShape(windowHandle);
 tool.Drag = @(fromLatLon,toLatLon) fcn_INTERNAL_movePoint(windowHandle,fcn_INTERNAL_findPoint(windowHandle,fromLatLon),toLatLon);
@@ -311,12 +315,13 @@ switch stepName
     case 'Lanes'
         info.Title = 'Lanes';
         info.Box = 'Lanes';
-        info.Help = 'How many lanes, and how wide? The dashed lines on the map show the borders. "Forward" is the way the center line was drawn.';
+        info.Help = ['How many lanes, and how wide? The map follows each change: thick is the center line, thin are the borders, ' ...
+            'green the edges of the shoulders. "Forward" is the way the center line was drawn; left and right are seen that way.'];
         info.Tools = {'Draw the center line again','Center line','line'};
     case 'Paint'
         info.Title = 'Paint';
         info.Box = 'Paint';
-        info.Help = 'Which lines are painted? Start with the usual ones, then correct what differs in the picture. Trace the paint where it is, even where a vehicle could not follow it.';
+        info.Help = 'Which lines are painted? Start with the usual ones, then correct what differs in the picture. "?" is a guess of the tool, until you press Done.';
         info.CanBeNone = true;
     case 'Objects'
         info.Title = 'Objects';
@@ -332,7 +337,7 @@ switch stepName
     otherwise
         info.Title = '6  Check';
         info.Box = '6  Check';
-        info.Help = 'What is still missing. The labels can be used as they are, partly done.';
+        info.Help = 'What is still missing: click a line to go there. The labels can be used as they are, partly done.';
 end
 end % Ends fcn_INTERNAL_stepInfo
 
@@ -377,7 +382,7 @@ state.Map = geoaxes(mapPanel,'Units','normalized','InnerPosition',[0 0 1 1]);
 state.Map.Toolbar.Visible = 'off';
 
 % The line below the map
-mapLine = uigridlayout(mainGrid,[1 6],'ColumnWidth',{34,34,150,'1x',230,200},'RowHeight',{'1x'},'Padding',[0 0 0 0],'ColumnSpacing',6);
+mapLine = uigridlayout(mainGrid,[1 8],'ColumnWidth',{34,34,130,'1x',190,130,80,120},'RowHeight',{'1x'},'Padding',[0 0 0 0],'ColumnSpacing',6);
 mapLine.Layout.Row = 3; mapLine.Layout.Column = [1 2];
 uibutton(mapLine,'Text',char(8722),'FontSize',16,'FontWeight','bold','Tag','zoomOut','Tooltip','Zoom out by one level', ...
     'ButtonPushedFcn',@(~,~) fcn_INTERNAL_zoom(windowHandle,-1));
@@ -388,6 +393,10 @@ uibutton(mapLine,'Text','Zoom to level 20','FontSize',13,'Tag','zoom20','Tooltip
 state.Zoom = uilabel(mapLine,'Text','','FontSize',14,'FontWeight','bold','Tag','zoomText');
 state.Place = uilabel(mapLine,'Text','','FontSize',12,'FontColor',[0.35 0.38 0.42],'Tag','place');
 state.Saved = uilabel(mapLine,'Text','','FontSize',12,'HorizontalAlignment','right','FontColor',[0.35 0.38 0.42],'Tag','saved');
+uibutton(mapLine,'Text','Undo','FontSize',13,'Tag','undo','Tooltip','Undo the last change (Ctrl+Z)', ...
+    'ButtonPushedFcn',@(~,~) fcn_INTERNAL_undo(windowHandle));
+uibutton(mapLine,'Text','Save and close','FontSize',13,'Tag','saveAndClose','Tooltip','At any time: the work can go on later', ...
+    'ButtonPushedFcn',@(~,~) fcn_INTERNAL_saveAndClose(windowHandle));
 
 geobasemap(state.Map,'satellite');
 state.Map.MapCenter = mapCenter;
@@ -409,7 +418,7 @@ windowHandle.UserData = state;
 
 % What the mouse is doing is kept apart from the rest. A press on a button also
 % is a press on the window: if both wrote UserData, one could undo the other.
-setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[]));
+setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[],'Down',[]));
 windowHandle.Interruptible = 'off';
 windowHandle.WindowButtonDownFcn = @(~,~) fcn_INTERNAL_mouseDown(windowHandle);
 windowHandle.WindowButtonMotionFcn = @(~,~) fcn_INTERNAL_mouseMove(windowHandle);
@@ -506,7 +515,9 @@ zoomLevel = zoomLevel+0.0001;
 setappdata(windowHandle,'settledZoom',zoomLevel);
 mapAxes.ZoomLevel = zoomLevel;
 fcn_INTERNAL_showZoom(windowHandle);
-drawnow limitrate
+if strcmp(windowHandle.UserData.Current.Step,'Paint')
+    fcn_INTERNAL_showMap(windowHandle);   % puts the names of the lines in view
+end
 end % Ends fcn_INTERNAL_settleZoom
 
 %% fcn_INTERNAL_stopTimer
@@ -532,10 +543,10 @@ if numel(state.BoxButtons)~=numel(boxes)+1
     state.BoxButtons = struct('Button',{},'Kind',{},'Index',{},'Step',{});
     state.Rows.ColumnWidth = {130,165,165,165,165,165};
     state.Rows.RowHeight = repmat({32},1,2+numRoads+numJunctions);
-    rowName(1,'Whole area');
-    addBox('Area',1,'Outline',1,2); addBox('Area',1,'InOut',1,3); addBox('Area',1,'Paths',1,4); addBox('Area',1,'Split',1,5);
+    fcn_INTERNAL_rowName(1,'Whole area');
+    fcn_INTERNAL_addBox('Area',1,'Outline',1,2); fcn_INTERNAL_addBox('Area',1,'InOut',1,3); fcn_INTERNAL_addBox('Area',1,'Paths',1,4); fcn_INTERNAL_addBox('Area',1,'Split',1,5);
     if numRoads>0
-        rowName(2,'All roads at once');
+        fcn_INTERNAL_rowName(2,'All roads at once');
         roadSteps = {'Lanes','Paint','Objects'};
         for ith_step = 1:3
             button = uibutton(state.Rows,'Text',sprintf('%s of all roads %s',roadSteps{ith_step},char(9660)),'FontSize',13, ...
@@ -545,14 +556,14 @@ if numel(state.BoxButtons)~=numel(boxes)+1
         end
     end
     for ith_road = 1:numRoads
-        rowName(2+ith_road,state.Labels.Road(ith_road).Name);
-        addBox('Road',ith_road,'Lanes',2+ith_road,2); addBox('Road',ith_road,'Paint',2+ith_road,3); addBox('Road',ith_road,'Objects',2+ith_road,4);
+        fcn_INTERNAL_rowName(2+ith_road,state.Labels.Road(ith_road).Name);
+        fcn_INTERNAL_addBox('Road',ith_road,'Lanes',2+ith_road,2); fcn_INTERNAL_addBox('Road',ith_road,'Paint',2+ith_road,3); fcn_INTERNAL_addBox('Road',ith_road,'Objects',2+ith_road,4);
     end
     for ith_junction = 1:numJunctions
-        rowName(2+numRoads+ith_junction,state.Labels.Junction(ith_junction).Name);
-        addBox('Junction',ith_junction,'Connections',2+numRoads+ith_junction,2);
+        fcn_INTERNAL_rowName(2+numRoads+ith_junction,state.Labels.Junction(ith_junction).Name);
+        fcn_INTERNAL_addBox('Junction',ith_junction,'Connections',2+numRoads+ith_junction,2);
     end
-    addBox('Area',1,'Check',1,6);
+    fcn_INTERNAL_addBox('Area',1,'Check',1,6);
     windowHandle.UserData = state;
 end
 
@@ -576,18 +587,18 @@ for ith_button = 1:numel(state.BoxButtons)
 end
 
     % A name at the start of a row
-    function rowName(row, name)
+    function fcn_INTERNAL_rowName(row, name)
         label = uilabel(state.Rows,'Text',name,'FontSize',14,'FontWeight','bold');
         label.Layout.Row = row; label.Layout.Column = 1;
-    end % Ends rowName
+    end % Ends fcn_INTERNAL_rowName
 
     % One box
-    function addBox(kind, index, stepName, row, column)
+    function fcn_INTERNAL_addBox(kind, index, stepName, row, column)
         boxButton = uibutton(state.Rows,'FontSize',14,'HorizontalAlignment','left','Tag',sprintf('box_%s_%.0f_%s',kind,index,stepName), ...
             'ButtonPushedFcn',@(~,~) fcn_INTERNAL_openBox(windowHandle,kind,stepName,index));
         boxButton.Layout.Row = row; boxButton.Layout.Column = column;
         state.BoxButtons(end+1) = struct('Button',boxButton,'Kind',kind,'Index',index,'Step',stepName);
-    end % Ends addBox
+    end % Ends fcn_INTERNAL_addBox
 end % Ends fcn_INTERNAL_showRows
 
 %% fcn_INTERNAL_openBox
@@ -611,6 +622,7 @@ if ~strcmp(stepName,'Check')
     end
 end
 state.Current = struct('Kind',kind,'Step',stepName,'Index',index);
+state.Chosen = zeros(0,2);
 windowHandle.UserData = state;
 fcn_INTERNAL_stopTool(windowHandle);
 fcn_INTERNAL_message(windowHandle,'');
@@ -641,44 +653,64 @@ if strcmp(current.Kind,'Road')
 elseif strcmp(current.Kind,'Junction')
     title = sprintf('%s: %s',state.Labels.Junction(current.Index).Name,lower(info.Title));
 end
-addText(title,18,'bold',26);
-addText(info.Help,13,'normal','fit');
+fcn_INTERNAL_addText(title,18,'bold',26);
+fcn_INTERNAL_addText(info.Help,13,'normal','fit');
 if ~strcmp(current.Step,'Check')
-    addText('',13,'bold',20);
+    fcn_INTERNAL_addText('',13,'bold',20);
     label.Tag = 'soFar';
 end
 
 % The tools of this step
 switch current.Step
     case 'Check'
-        [~, missing] = fcn_HandTrace_labelStatus(state.Labels,FigNum=-1);
-        if isempty(missing), missing = {'Nothing is missing.'}; end
-        row = row+1;
-        list = uitextarea(grid,'Value',missing,'Editable','off','FontSize',13,'Tag','missing');
-        list.Layout.Row = row; list.Layout.Column = [1 2]; grid.RowHeight{row} = '1x';
+        [boxes, missing, missingBox] = fcn_HandTrace_labelStatus(state.Labels,FigNum=-1);
+        places = num2cell(boxes(missingBox));
+        if isempty(missing)
+            missing = {'Nothing is missing.'};
+            places = {[]};
+        end
+        row = row+1; grid.RowHeight{row} = '1x';
+        list = uilistbox(grid,'Items',missing,'ItemsData',places,'Value',{},'Multiselect','on','FontSize',13,'Tag','missing', ...
+            'ValueChangedFcn',@(source,~) fcn_INTERNAL_openMissing(windowHandle,source.Value));
+        list.Layout.Row = row; list.Layout.Column = [1 2];
+        fcn_INTERNAL_addText('What next?',14,'bold',20);
+        fcn_INTERNAL_addButton('Save and close','finish',@(~,~) fcn_INTERNAL_saveAndClose(windowHandle),true,[1 2]);
+        fcn_INTERNAL_addButton('Label another piece of this map','anotherPiece',@(~,~) fcn_INTERNAL_openBox(windowHandle,'Area','Outline',1),false,[1 2]);
+        [~, fileName, extension] = fileparts(state.File);
+        fcn_INTERNAL_addText(sprintf('The labels are saved already, in %s%s. To go on with them later, run the same command again.',fileName,extension),12,'normal','fit');
         return
     case 'Outline'
-        addButton('Use what is on the screen','useScreen',@(~,~) fcn_INTERNAL_useScreen(windowHandle),false,[1 2]);
+        fcn_INTERNAL_addButton('Use what is on the screen','useScreen',@(~,~) fcn_INTERNAL_useScreen(windowHandle),false,[1 2]);
     case 'Split'
-        addButton('Make the roads from the paths','roadsFromPaths',@(~,~) fcn_INTERNAL_roadsFromPaths(windowHandle),true,[1 2]);
+        fcn_INTERNAL_addButton('Make the roads from the paths','roadsFromPaths',@(~,~) fcn_INTERNAL_roadsFromPaths(windowHandle),true,[1 2]);
     case 'Lanes'
-        settings = state.Labels.Road(current.Index(1)).Lanes.Items(1).Settings;
-        addSpinner('Lanes forward','lanesForward',settings.LanesForward,[0 10],1);
-        addSpinner('Lanes backward (0: one-way)','lanesBackward',settings.LanesBackward,[0 10],1);
-        addSpinner('Width of a lane, meters','laneWidth',settings.LaneWidth,[1 10],0.1);
-        addButton(fcn_INTERNAL_forAll('Use these lanes',current.Index),'setLanes',@(~,~) fcn_INTERNAL_setLanes(windowHandle),true,[1 2]);
+        settings = fcn_INTERNAL_laneSettings(state.Labels.Road(current.Index(1)));
+        foot = 0.3048;   % meters: shown in feet, saved in meters
+        fcn_INTERNAL_addSpinner('Lanes forward','lanesForward',settings.LanesForward,[0 10],1,1);
+        fcn_INTERNAL_addSpinner('Lanes backward (0: one-way)','lanesBackward',settings.LanesBackward,[0 10],1,1);
+        fcn_INTERNAL_addSpinner('Width of a lane, feet','laneWidth',round(settings.LaneWidth/foot,2),[6 20],0.5,foot);
+        fcn_INTERNAL_addSpinner('Left shoulder, feet (0: none)','shoulderLeft',round(settings.ShoulderLeft/foot,2),[0 20],1,foot);
+        fcn_INTERNAL_addSpinner('Right shoulder, feet (0: none)','shoulderRight',round(settings.ShoulderRight/foot,2),[0 20],1,foot);
+        if ~isscalar(current.Index)
+            fcn_INTERNAL_addButton(fcn_INTERNAL_forAll('Give these numbers to',current.Index),'setLanes',@(~,~) fcn_INTERNAL_setLanes(windowHandle),false,[1 2]);
+        end
     case 'Paint'
-        addButton(fcn_INTERNAL_forAll('Put the usual lines',current.Index),'usualPaint',@(~,~) fcn_INTERNAL_usualPaint(windowHandle),true,[1 2]);
+        fcn_INTERNAL_addButton(fcn_INTERNAL_forAll('Put the usual lines',current.Index),'usualPaint',@(~,~) fcn_INTERNAL_usualPaint(windowHandle),true,[1 2]);
+        row = row+1; grid.RowHeight{row} = 88;
+        lineList = uilistbox(grid,'Items',{},'FontSize',13,'Tag','lineList','Tooltip','Click a line to see it on the map', ...
+            'ValueChangedFcn',@(~,~) fcn_INTERNAL_chooseLine(windowHandle));
+        lineList.Layout.Row = row; lineList.Layout.Column = [1 2];
         names = {state.Markings.Name};
         [~, firstName] = unique(names,'stable');
-        addList('paintType',[names(firstName) {'Cannot see (hidden part)'}],'Double solid yellow');
-        addButton('Trace this kind by hand','drawPaint',@(~,~) fcn_INTERNAL_startDrawing(windowHandle, ...
-            fcn_INTERNAL_value(windowHandle,'paintType'),'line','drawPaint'),false,[1 2]);
+        fcn_INTERNAL_addList('paintType',[names(firstName) {'Cannot see (hidden part)'}],'Double solid yellow');
+        fcn_INTERNAL_addButton('Trace this kind','drawPaint',@(~,~) fcn_INTERNAL_startDrawing(windowHandle, ...
+            fcn_INTERNAL_value(windowHandle,'paintType'),'line','drawPaint'),false,1);
+        fcn_INTERNAL_addButton('Chosen line: this kind','changeKind',@(~,~) fcn_INTERNAL_changeKind(windowHandle),false,2);
     case 'Objects'
-        addList('objectType',{'Sign','Pole','Traffic light','Driveway','Barrier','Curb','Tree','Building','Other'},'Sign');
-        addButton('Place a point','objectPoint',@(~,~) fcn_INTERNAL_startDrawing(windowHandle, ...
+        fcn_INTERNAL_addList('objectType',{'Sign','Pole','Traffic light','Driveway','Barrier','Curb','Tree','Building','Other'},'Sign');
+        fcn_INTERNAL_addButton('Place a point','objectPoint',@(~,~) fcn_INTERNAL_startDrawing(windowHandle, ...
             fcn_INTERNAL_value(windowHandle,'objectType'),'point','objectPoint'),true,1);
-        addButton('Draw a line','objectLine',@(~,~) fcn_INTERNAL_startDrawing(windowHandle, ...
+        fcn_INTERNAL_addButton('Draw a line','objectLine',@(~,~) fcn_INTERNAL_startDrawing(windowHandle, ...
             fcn_INTERNAL_value(windowHandle,'objectType'),'line','objectLine'),false,2);
 end
 for ith_tool = 1:size(info.Tools,1)
@@ -691,34 +723,31 @@ for ith_tool = 1:size(info.Tools,1)
         continue   % a center line belongs to one road
     end
     toolTag = ['draw' strrep(info.Tools{ith_tool,2},' ','')];
-    addButton(info.Tools{ith_tool,1},toolTag, ...
+    fcn_INTERNAL_addButton(info.Tools{ith_tool,1},toolTag, ...
         @(~,~) fcn_INTERNAL_startDrawing(windowHandle,info.Tools{ith_tool,2},info.Tools{ith_tool,3},toolTag),false,column);
 end
 
 % Corrections, the same in every step
-addButton('Move a point','correct',@(~,~) fcn_INTERNAL_startMode(windowHandle,'correct'),false,1);
-if strcmp(current.Step,'Lanes')
-    addButton('Undo','undo',@(~,~) fcn_INTERNAL_undo(windowHandle),false,2);
-else
-    addButton('Remove','removeLabel',@(~,~) fcn_INTERNAL_startMode(windowHandle,'remove'),false,2);
-    addButton('Undo','undo',@(~,~) fcn_INTERNAL_undo(windowHandle),false,[1 2]);
+fcn_INTERNAL_addButton('Move a point','correct',@(~,~) fcn_INTERNAL_startMode(windowHandle,'correct'),false,1);
+if ~strcmp(current.Step,'Lanes')
+    fcn_INTERNAL_addButton('Remove','removeLabel',@(~,~) fcn_INTERNAL_startMode(windowHandle,'remove'),false,2);
 end
 
 % The answer
 if info.CanBeNone
-    addButton('Nothing there','answerNone',@(~,~) fcn_INTERNAL_answer(windowHandle,'none'),false,1);
-    addButton('Cannot see','answerCannotSee',@(~,~) fcn_INTERNAL_answer(windowHandle,'cannotSee'),false,2);
+    fcn_INTERNAL_addButton('Nothing there','answerNone',@(~,~) fcn_INTERNAL_answer(windowHandle,'none'),false,1);
+    fcn_INTERNAL_addButton('Cannot see','answerCannotSee',@(~,~) fcn_INTERNAL_answer(windowHandle,'cannotSee'),false,2);
 end
-addButton(fcn_INTERNAL_forAll('Done',current.Index),'answerDone',@(~,~) fcn_INTERNAL_answer(windowHandle,'present'),true,[1 2]);
+fcn_INTERNAL_addButton(fcn_INTERNAL_forAll('Done',current.Index),'answerDone',@(~,~) fcn_INTERNAL_answer(windowHandle,'present'),true,[1 2]);
 fcn_INTERNAL_showSoFar(windowHandle);
 
-    function addText(text, fontSize, weight, height)
+    function fcn_INTERNAL_addText(text, fontSize, weight, height)
         row = row+1; grid.RowHeight{row} = height;
         label = uilabel(grid,'Text',text,'FontSize',fontSize,'FontWeight',weight,'WordWrap','on');
         label.Layout.Row = row; label.Layout.Column = [1 2];
-    end % Ends addText
+    end % Ends fcn_INTERNAL_addText
 
-    function addButton(text, tag, action, isMain, column)
+    function fcn_INTERNAL_addButton(text, tag, action, isMain, column)
         if ~isequal(column,2)
             row = row+1; grid.RowHeight{row} = 32;
         end
@@ -729,21 +758,24 @@ fcn_INTERNAL_showSoFar(windowHandle);
         else
             set(button,'BackgroundColor',[1 1 1],'FontColor',[0.10 0.36 0.66]);
         end
-    end % Ends addButton
+    end % Ends fcn_INTERNAL_addButton
 
-    function addSpinner(text, tag, value, limits, stepSize)
+    function fcn_INTERNAL_addSpinner(text, tag, value, limits, stepSize, unit)
+        % unit: how much one of the number shown is in the saved number
         row = row+1; grid.RowHeight{row} = 28;
         label = uilabel(grid,'Text',text,'FontSize',13,'WordWrap','on');
         label.Layout.Row = row; label.Layout.Column = 1;
-        spinner = uispinner(grid,'Value',value,'Limits',limits,'Step',stepSize,'FontSize',14,'Tag',tag);
+        value = min(max(value,limits(1)),limits(2));
+        spinner = uispinner(grid,'Value',value,'Limits',limits,'Step',stepSize,'FontSize',14,'Tag',tag, ...
+            'ValueChangedFcn',@(source,~) fcn_INTERNAL_changeLanes(windowHandle,tag,source.Value*unit));
         spinner.Layout.Row = row; spinner.Layout.Column = 2;
-    end % Ends addSpinner
+    end % Ends fcn_INTERNAL_addSpinner
 
-    function addList(tag, items, value)
+    function fcn_INTERNAL_addList(tag, items, value)
         row = row+1; grid.RowHeight{row} = 30;
         list = uidropdown(grid,'Items',items,'Value',value,'FontSize',14,'Tag',tag);
         list.Layout.Row = row; list.Layout.Column = [1 2];
-    end % Ends addList
+    end % Ends fcn_INTERNAL_addList
 end % Ends fcn_INTERNAL_showTask
 
 %% fcn_INTERNAL_showSoFar
@@ -757,8 +789,8 @@ if strcmp(state.Current.Step,'Split')
 elseif strcmp(state.Current.Step,'Lanes')
     text = 'So far:';
     for ith_road = state.Current.Index
-        settings = state.Labels.Road(ith_road).Lanes.Items(1).Settings;
-        text = sprintf('%s %.0f + %.0f lanes of %.1f m;',text,settings.LanesForward,settings.LanesBackward,settings.LaneWidth);
+        settings = fcn_INTERNAL_laneSettings(state.Labels.Road(ith_road));
+        text = sprintf('%s %.0f + %.0f lanes of %g ft;',text,settings.LanesForward,settings.LanesBackward,round(settings.LaneWidth/0.3048,1));
     end
     text = text(1:end-1);
 else
@@ -769,7 +801,123 @@ else
     text = sprintf('So far: %.0f drawn',numItems);
 end
 label.Text = text;
+
+% In the paint step, the list of lines: number, kind, and "?" for a guess
+lineList = findall(state.TaskPanel,'Tag','lineList');
+if isempty(lineList), return, end
+[names, places] = fcn_INTERNAL_lineNames(state.Labels,state.Current.Index);
+set(lineList,'Items',names,'ItemsData',num2cell(places,2)');
+chosen = find(ismember(places,state.Chosen,'rows'),1);
+if ~isempty(state.Chosen) && ~isempty(chosen)
+    lineList.Value = places(chosen,:);
+elseif ~isempty(names)
+    lineList.Value = {};
+end
 end % Ends fcn_INTERNAL_showSoFar
+
+%% fcn_INTERNAL_lineNames
+function [names, places] = fcn_INTERNAL_lineNames(labels, roads)
+% The painted lines of these roads: their names, as on the map and in the
+% list, and where each is, [road item]
+names = {}; places = zeros(0,2);
+for ith_road = roads
+    for ith_item = 1:numel(labels.Road(ith_road).Paint.Items)
+        item = labels.Road(ith_road).Paint.Items(ith_item);
+        name = sprintf('%.0f  %s',size(places,1)+1,item.Type);
+        if strcmp(item.Type,'White right edge line')
+            % The standard calls it "right" for the traffic beside it, so both
+            % edges have this name: say which side of the road it is
+            name = sprintf('%.0f  White edge line, %s',size(places,1)+1,fcn_INTERNAL_sideOfRoad(item.LatLon,labels.Road(ith_road).Lanes.Items(1).LatLon));
+        end
+        if ~item.Checked, name = [name '  ?']; end %#ok<AGROW>
+        if numel(roads)>1, name = sprintf('%s (%s)',name,labels.Road(ith_road).Name); end
+        names{end+1} = name; %#ok<AGROW>
+        places(end+1,:) = [ith_road ith_item]; %#ok<AGROW>
+    end
+end
+end % Ends fcn_INTERNAL_lineNames
+
+%% fcn_INTERNAL_sideOfRoad
+function side = fcn_INTERNAL_sideOfRoad(line, centerLine)
+% 'left' or 'right' of the center line, seen forward, at the middle of the line
+middle = interp1(1:size(line,1),line,(1+size(line,1))/2);
+points = fcn_INTERNAL_toMeters(centerLine,middle);   % the middle is at [0 0]
+starts = points(1:end-1,:); steps = diff(points,1,1);
+along = min(max(-sum(starts.*steps,2)./max(sum(steps.^2,2),eps),0),1);
+[~, piece] = min(vecnorm(starts+along.*steps,2,2));
+side = 'right';
+if -starts(piece,1)*steps(piece,2)+starts(piece,2)*steps(piece,1)<0, side = 'left'; end
+end % Ends fcn_INTERNAL_sideOfRoad
+
+%% fcn_INTERNAL_chooseLine
+function fcn_INTERNAL_chooseLine(windowHandle)
+% A line chosen in the list is marked on the map
+state = windowHandle.UserData;
+state.Chosen = fcn_INTERNAL_value(windowHandle,'lineList');
+if iscell(state.Chosen), state.Chosen = zeros(0,2); end
+windowHandle.UserData = state;
+fcn_INTERNAL_showMap(windowHandle);
+end % Ends fcn_INTERNAL_chooseLine
+
+%% fcn_INTERNAL_changeKind
+function fcn_INTERNAL_changeKind(windowHandle)
+% The chosen line stays where it is, and becomes the kind in the other list
+state = windowHandle.UserData;
+if isempty(state.Chosen)
+    fcn_INTERNAL_message(windowHandle,'First choose a line in the list of lines.');
+    return
+end
+labels = state.Labels;
+kind = fcn_INTERNAL_value(windowHandle,'paintType');
+labels.Road(state.Chosen(1)).Paint.Items(state.Chosen(2)).Type = kind;
+labels.Road(state.Chosen(1)).Paint.Items(state.Chosen(2)).Checked = true;  % a person has looked at it
+if strcmp(labels.Road(state.Chosen(1)).Paint.Items(state.Chosen(2)).MadeBy,'helper')
+    labels.Road(state.Chosen(1)).Paint.Items(state.Chosen(2)).MadeBy = 'helper, corrected';
+end
+fcn_INTERNAL_change(windowHandle,labels);
+fcn_INTERNAL_message(windowHandle,sprintf('The line is now: %s.',kind));
+end % Ends fcn_INTERNAL_changeKind
+
+%% fcn_INTERNAL_openMissing
+function fcn_INTERNAL_openMissing(windowHandle, chosen)
+% A click on a line of "what is missing" opens that step
+if iscell(chosen) && ~isempty(chosen), chosen = chosen{1}; end
+if isstruct(chosen)
+    fcn_INTERNAL_openBox(windowHandle,chosen.Kind,chosen.Step,chosen.Index);
+end
+end % Ends fcn_INTERNAL_openMissing
+
+%% fcn_INTERNAL_saveAndClose
+function fcn_INTERNAL_saveAndClose(windowHandle)
+fcn_INTERNAL_save(windowHandle);
+state = windowHandle.UserData;
+if strcmp(state.Saved.Text,'NOT SAVED')
+    return   % the message says why; the window stays open
+end
+fprintf(1,'The labels are saved in %s\n',state.File);
+delete(windowHandle);
+end % Ends fcn_INTERNAL_saveAndClose
+
+%% fcn_INTERNAL_laneSettings
+function settings = fcn_INTERNAL_laneSettings(road)
+% The lanes of a road, in meters. Labels saved before 2027-01-01, 4:30 AM,
+% have no shoulders yet: none, then.
+settings = struct('LanesForward',1,'LanesBackward',1,'LaneWidth',12*0.3048,'ShoulderLeft',0,'ShoulderRight',0);
+saved = road.Lanes.Items(1).Settings;
+names = intersect(fieldnames(settings),fieldnames(saved));
+for ith_name = 1:numel(names)
+    settings.(names{ith_name}) = saved.(names{ith_name});
+end
+end % Ends fcn_INTERNAL_laneSettings
+
+%% fcn_INTERNAL_roadLines
+function lines = fcn_INTERNAL_roadLines(road)
+% The borders of a road's lanes and shoulders
+settings = fcn_INTERNAL_laneSettings(road);
+lines = fcn_HandTrace_laneLines(road.Lanes.Items(1).LatLon,LanesForward=settings.LanesForward, ...
+    LanesBackward=settings.LanesBackward,LaneWidth=settings.LaneWidth, ...
+    ShoulderLeft=settings.ShoulderLeft,ShoulderRight=settings.ShoulderRight,FigNum=-1);
+end % Ends fcn_INTERNAL_roadLines
 
 %% fcn_INTERNAL_forAll
 function text = fcn_INTERNAL_forAll(text, index)
@@ -794,6 +942,16 @@ if ~isscalar(button)
 end
 button.ButtonPushedFcn(button,[]);
 end % Ends fcn_INTERNAL_press
+
+%% fcn_INTERNAL_setField
+function fcn_INTERNAL_setField(windowHandle, tag, value)
+% Changes a field or list of the task, as a person does: it acts at once
+field = findall(windowHandle.UserData.TaskPanel,'Tag',tag);
+field.Value = value;
+if ~isempty(field.ValueChangedFcn)
+    field.ValueChangedFcn(field,[]);
+end
+end % Ends fcn_INTERNAL_setField
 
 %% fcn_INTERNAL_startDrawing
 function fcn_INTERNAL_startDrawing(windowHandle, type, shape, toolTag)
@@ -841,9 +999,7 @@ if strcmp(mode,'correct')
     end
     windowHandle.UserData = state;
     fcn_INTERNAL_markTool(windowHandle,'correct');
-    % While a point can be dragged, dragging must not move the map
-    state.Map.Interactions = zoomInteraction;
-    fcn_INTERNAL_message(windowHandle,'Drag a white circle to its place. The wheel still zooms. Escape when done.');
+    fcn_INTERNAL_message(windowHandle,'Drag a white circle to its place. Drag beside the circles to move the map. Escape when done.');
     fcn_INTERNAL_showMap(windowHandle);
 else
     windowHandle.UserData = state;
@@ -874,12 +1030,28 @@ function fcn_INTERNAL_stopTool(windowHandle)
 state = windowHandle.UserData;
 state.Mode = ''; state.Points = zeros(0,2);
 windowHandle.UserData = state;
-setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[]));
+setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[],'Down',[]));
 fcn_INTERNAL_markTool(windowHandle,'');
-state.Map.Interactions = [panInteraction zoomInteraction];
+fcn_INTERNAL_holdMap(windowHandle,false);
 delete(findall(state.Map,'Tag','drawing'));
 windowHandle.Pointer = 'arrow';
 end % Ends fcn_INTERNAL_stopTool
+
+%% fcn_INTERNAL_holdMap
+function fcn_INTERNAL_holdMap(windowHandle, isHeld)
+% Dragging moves the map, except while the mouse is on a point that can be
+% dragged itself. Set only when it changes.
+if isequal(getappdata(windowHandle,'mapIsHeld'),isHeld)
+    return
+end
+setappdata(windowHandle,'mapIsHeld',isHeld);
+mapAxes = windowHandle.UserData.Map;
+if isHeld
+    mapAxes.Interactions = zoomInteraction;
+else
+    mapAxes.Interactions = [panInteraction zoomInteraction];
+end
+end % Ends fcn_INTERNAL_holdMap
 
 %% fcn_INTERNAL_mouseDown
 function fcn_INTERNAL_mouseDown(windowHandle)
@@ -887,14 +1059,14 @@ state = windowHandle.UserData;
 place = getpixelposition(state.Map,true);
 pixel = windowHandle.CurrentPoint;
 isOnMap = all(pixel>=place(1:2)) && all(pixel<=place(1:2)+place(3:4));
-mouse = struct('Press',[],'Drag',[]);
+mouse = struct('Press',[],'Drag',[],'Down',[]);
+if isOnMap
+    mouse.Down = pixel;
+end
 if isOnMap && ~isempty(state.Mode)
     mouse.Press = pixel;
     if strcmp(state.Mode,'correct')
         mouse.Drag = fcn_INTERNAL_findPoint(windowHandle,state.Map.CurrentPoint(1,1:2));
-        if isempty(mouse.Drag)
-            fcn_INTERNAL_message(windowHandle,'No point there. Press on a white circle, and drag it.');
-        end
     end
 end
 setappdata(windowHandle,'mouse',mouse);
@@ -907,8 +1079,12 @@ state = windowHandle.UserData;
 mouse = getappdata(windowHandle,'mouse');
 if strcmp(state.Mode,'draw') && ~isempty(state.Points)
     fcn_INTERNAL_showDrawing(windowHandle,[state.Points; state.Map.CurrentPoint(1,1:2)]);
-elseif strcmp(state.Mode,'correct') && ~isempty(mouse.Drag)
-    fcn_INTERNAL_showDrawing(windowHandle,state.Map.CurrentPoint(1,1:2));
+elseif strcmp(state.Mode,'correct')
+    if ~isempty(mouse.Drag)
+        fcn_INTERNAL_showDrawing(windowHandle,state.Map.CurrentPoint(1,1:2));
+    elseif isempty(mouse.Down)
+        fcn_INTERNAL_holdMap(windowHandle,~isempty(fcn_INTERNAL_findPoint(windowHandle,state.Map.CurrentPoint(1,1:2))));
+    end
 end
 fcn_INTERNAL_showZoom(windowHandle);
 fcn_INTERNAL_zoomChanged(windowHandle);
@@ -921,10 +1097,13 @@ function fcn_INTERNAL_mouseUp(windowHandle)
 % A click is a press and release at one place; otherwise the map was dragged
 state = windowHandle.UserData;
 mouse = getappdata(windowHandle,'mouse');
+setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[],'Down',[]));
+if ~isempty(mouse.Down) && isempty(mouse.Drag) && norm(windowHandle.CurrentPoint-mouse.Down)>4 && strcmp(state.Current.Step,'Paint')
+    fcn_INTERNAL_showMap(windowHandle);   % the map was moved: put the names of the lines in view
+end
 if isempty(mouse.Press)
     return
 end
-setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[]));
 hasMoved = norm(windowHandle.CurrentPoint-mouse.Press)>4;
 latLon = state.Map.CurrentPoint(1,1:2);
 if strcmp(state.Mode,'correct')
@@ -1069,7 +1248,7 @@ road = fcn_HandTrace_emptyLabels(Part='road',FigNum=-1);
 name = fcn_INTERNAL_nextName({labels.Road.Name},'Road');
 road.Name = name;
 item.Type = 'Center line';
-item.Settings = struct('LanesForward',1,'LanesBackward',1,'LaneWidth',3.6);
+item.Settings = struct('LanesForward',1,'LanesBackward',1,'LaneWidth',12*0.3048,'ShoulderLeft',0,'ShoulderRight',0);
 road.Lanes.Items = item;
 road.Lanes.Answer = 'started';
 labels.Road(end+1,1) = road;
@@ -1145,6 +1324,7 @@ if isempty(state.Undo)
 end
 state.Labels = state.Undo{end};
 state.Undo(end) = [];
+state.Chosen = zeros(0,2);
 % The road or junction being worked on may be gone now
 if ~strcmp(state.Current.Kind,'Area') && any(state.Current.Index>numel(state.Labels.(state.Current.Kind)))
     state.Current = struct('Kind','Area','Step','Split','Index',1);
@@ -1218,7 +1398,7 @@ for ith_road = 1:numel(newRoads)
     item = fcn_INTERNAL_newItem(state,'Center line',newRoads(ith_road).CenterLine,'helper');
     [labels, name] = fcn_INTERNAL_addRoad(labels,item);
     labels.Road(end).Lanes.Items(1).Settings = struct('LanesForward',newRoads(ith_road).LanesForward, ...
-        'LanesBackward',newRoads(ith_road).LanesBackward,'LaneWidth',newRoads(ith_road).LaneWidth);
+        'LanesBackward',newRoads(ith_road).LanesBackward,'LaneWidth',newRoads(ith_road).LaneWidth,'ShoulderLeft',0,'ShoulderRight',0);
     for ith_path = newPaths(newRoads(ith_road).Paths)
         labels.Area.Paths.Items(ith_path).Settings.Road = name;
     end
@@ -1231,62 +1411,70 @@ end % Ends fcn_INTERNAL_roadsFromPaths
 
 %% fcn_INTERNAL_setLanes
 function fcn_INTERNAL_setLanes(windowHandle)
-% The number of lanes and their width, for every road chosen
+% Several roads chosen: all of them get the numbers of the first one, which
+% are the ones shown
 state = windowHandle.UserData;
-settings = struct('LanesForward',fcn_INTERNAL_value(windowHandle,'lanesForward'), ...
-    'LanesBackward',fcn_INTERNAL_value(windowHandle,'lanesBackward'), 'LaneWidth',fcn_INTERNAL_value(windowHandle,'laneWidth'));
-settings.LanesForward = round(settings.LanesForward); settings.LanesBackward = round(settings.LanesBackward);
-if settings.LanesForward+settings.LanesBackward==0
-    fcn_INTERNAL_message(windowHandle,'A road needs at least one lane.');
-    return
-end
 labels = state.Labels;
+settings = fcn_INTERNAL_laneSettings(labels.Road(state.Current.Index(1)));
 for ith_road = state.Current.Index
     labels.Road(ith_road).Lanes.Items(1).Settings = settings;
 end
 labels = fcn_INTERNAL_lanesChanged(labels,state.Current.Index);
 fcn_INTERNAL_change(windowHandle,labels);
+fcn_INTERNAL_message(windowHandle,sprintf('%.0f roads have the same lanes now.',numel(state.Current.Index)));
 end % Ends fcn_INTERNAL_setLanes
+
+%% fcn_INTERNAL_changeLanes
+function fcn_INTERNAL_changeLanes(windowHandle, tag, value)
+% One number was changed: it counts at once, for every road chosen
+state = windowHandle.UserData;
+labels = state.Labels;
+name = [upper(tag(1)) tag(2:end)];   % the field is named as the spinner
+if startsWith(name,'Lanes'), value = round(value); end
+for ith_road = state.Current.Index
+    settings = fcn_INTERNAL_laneSettings(labels.Road(ith_road));
+    settings.(name) = value;
+    if settings.LanesForward+settings.LanesBackward==0
+        fcn_INTERNAL_message(windowHandle,'A road needs at least one lane.');
+        fcn_INTERNAL_showTask(windowHandle);   % shows the old number again
+        return
+    end
+    labels.Road(ith_road).Lanes.Items(1).Settings = settings;
+end
+labels = fcn_INTERNAL_lanesChanged(labels,state.Current.Index);
+fcn_INTERNAL_change(windowHandle,labels);
+end % Ends fcn_INTERNAL_changeLanes
 
 %% fcn_INTERNAL_usualPaint
 function fcn_INTERNAL_usualPaint(windowHandle)
 % Helper: the usual lines along the lanes, for every road chosen. What a
-% person drew or accepted stays; what the helper made before is replaced.
+% person drew or corrected stays; what the helper made before is replaced,
+% also if it was accepted: after a change of the lanes, it is out of date.
 state = windowHandle.UserData;
+state.Chosen = zeros(0,2);
+windowHandle.UserData = state;
 labels = state.Labels;
 for ith_road = state.Current.Index
-    lanes = labels.Road(ith_road).Lanes.Items(1);
-    lines = fcn_HandTrace_laneLines(lanes.LatLon,LanesForward=lanes.Settings.LanesForward, ...
-        LanesBackward=lanes.Settings.LanesBackward,LaneWidth=lanes.Settings.LaneWidth,FigNum=-1);
+    lines = fcn_INTERNAL_roadLines(labels.Road(ith_road));
     paint = labels.Road(ith_road).Paint;
-    paint.Items = paint.Items([paint.Items.Checked]==true);
+    paint.Items = paint.Items(~strcmp({paint.Items.MadeBy},'helper'));
     for ith_line = 1:numel(lines)
+        if isempty(lines(ith_line).Paint)
+            continue   % the outer edge of a shoulder has no paint
+        end
         paint.Items(end+1,1) = fcn_INTERNAL_newItem(state,lines(ith_line).Paint,lines(ith_line).LatLon,'helper');
     end
     paint.Answer = 'started';
     labels.Road(ith_road).Paint = paint;
 end
 fcn_INTERNAL_change(windowHandle,labels);
-fcn_INTERNAL_message(windowHandle,'Compare with the picture: move or remove what is wrong. "Done" accepts the lines.');
+fcn_INTERNAL_message(windowHandle,'Each line has its name now. Compare with the picture, correct what differs, then press Done.');
 end % Ends fcn_INTERNAL_usualPaint
 
 %% fcn_INTERNAL_answer
 function fcn_INTERNAL_answer(windowHandle, answer)
 % The answer for the current step, for every road chosen; then the next step
 state = windowHandle.UserData;
-if strcmp(state.Current.Step,'Lanes')
-    % Numbers changed in the panel count, also without "Use these lanes"
-    settings = state.Labels.Road(state.Current.Index(1)).Lanes.Items(1).Settings;
-    shown = [fcn_INTERNAL_value(windowHandle,'lanesForward') fcn_INTERNAL_value(windowHandle,'lanesBackward') fcn_INTERNAL_value(windowHandle,'laneWidth')];
-    if any(abs(shown-[settings.LanesForward settings.LanesBackward settings.LaneWidth])>1e-6)
-        if sum(shown(1:2))==0
-            fcn_INTERNAL_message(windowHandle,'A road needs at least one lane.');
-            return
-        end
-        fcn_INTERNAL_setLanes(windowHandle);
-        state = windowHandle.UserData;
-    end
-end
 labels = state.Labels;
 current = state.Current;
 fcn_INTERNAL_stopTool(windowHandle);
@@ -1434,6 +1622,9 @@ else
     step = fcn_INTERNAL_getStep(labels,place,which.Index);
     step.Items(which.Item).LatLon(which.Point,:) = latLon;
     step.Items(which.Item).Checked = true;   % a person has looked at it now
+    if strcmp(step.Items(which.Item).MadeBy,'helper')
+        step.Items(which.Item).MadeBy = 'helper, corrected';
+    end
     labels = fcn_INTERNAL_setStep(labels,place,which.Index,step);
     if strcmp(which.Step,'Lanes')
         labels = fcn_INTERNAL_lanesChanged(labels,which.Index);
@@ -1447,15 +1638,17 @@ end % Ends fcn_INTERNAL_movePoint
 function fcn_INTERNAL_removeAt(windowHandle, latLon)
 % Removes the label of the current step nearest to the click
 state = windowHandle.UserData;
+state.Chosen = zeros(0,2);   % the numbers of the lines change
+windowHandle.UserData = state;
 labels = state.Labels;
 best = fcn_INTERNAL_reach(windowHandle);
 found = {};
 if strcmp(state.Current.Step,'Split')
     for ith_road = 1:numel(labels.Road)
-        compare(labels.Road(ith_road).Lanes.Items(1).LatLon,{'Road',ith_road});
+        fcn_INTERNAL_compare(labels.Road(ith_road).Lanes.Items(1).LatLon,{'Road',ith_road});
     end
     for ith_junction = 1:numel(labels.Junction)
-        compare(labels.Junction(ith_junction).LatLon,{'Junction',ith_junction});
+        fcn_INTERNAL_compare(labels.Junction(ith_junction).LatLon,{'Junction',ith_junction});
     end
     if ~isempty(found)
         labels.(found{1})(found{2}) = [];
@@ -1469,7 +1662,7 @@ else
             if any(strcmp(step.Items(ith_item).Type,{'Outline','Can go','Cannot go'}))
                 line = line([1:end 1],:);
             end
-            compare(line,{ith_index,ith_item});
+            fcn_INTERNAL_compare(line,{ith_index,ith_item});
         end
     end
     if ~isempty(found)
@@ -1486,12 +1679,12 @@ if isempty(found)
 end
 fcn_INTERNAL_change(windowHandle,labels);
 
-    function compare(line, which)
+    function fcn_INTERNAL_compare(line, which)
         distance = fcn_INTERNAL_distanceToLine(latLon,line);
         if distance<=best
             best = distance; found = which;
         end
-    end % Ends compare
+    end % Ends fcn_INTERNAL_compare
 end % Ends fcn_INTERNAL_removeAt
 
 %% fcn_INTERNAL_showDrawing
@@ -1518,7 +1711,7 @@ if isempty(state.Points)
 end
 
 for ith_item = 1:numel(labels.Area.Outline.Items)
-    drawLine(closeIt(labels.Area.Outline.Items(ith_item).LatLon),[0.1 0.9 1],2,'-');
+    fcn_INTERNAL_drawLine(fcn_INTERNAL_closeIt(labels.Area.Outline.Items(ith_item).LatLon),[0.1 0.9 1],2,'-');
 end
 
 % Arrows and areas: only while they matter, so that they do not hide the roads
@@ -1527,15 +1720,15 @@ if any(strcmp(current.Step,{'InOut','Paths','Check'}))
         item = labels.Area.InOut.Items(ith_item);
         switch item.Type
             case 'Can go'
-                drawArea(item.LatLon,[0.2 0.55 0.95]);
+                fcn_INTERNAL_drawArea(item.LatLon,[0.2 0.55 0.95]);
             case 'Cannot go'
-                drawArea(item.LatLon,[0.9 0.1 0.1]);
+                fcn_INTERNAL_drawArea(item.LatLon,[0.9 0.1 0.1]);
             otherwise
                 arrowColor = [0.2 0.9 0.3];
                 if strcmp(item.Type,'Out'), arrowColor = [1 0.55 0.1]; end
                 if strcmp(item.Type,'Both ways'), arrowColor = [1 1 1]; end
-                drawArrow(item.LatLon,arrowColor,strcmp(item.Type,'Both ways'));
-                drawText(item.LatLon(1,:),item.Type,arrowColor*0.5);
+                fcn_INTERNAL_drawArrow(item.LatLon,arrowColor,strcmp(item.Type,'Both ways'));
+                fcn_INTERNAL_drawText(item.LatLon(1,:),item.Type,arrowColor*0.5);
         end
     end
 end
@@ -1543,7 +1736,7 @@ if any(strcmp(current.Step,{'Paths','Split'}))
     for ith_item = 1:numel(labels.Area.Paths.Items)
         pathWidth = 3;
         if ~isempty(labels.Road), pathWidth = 1; end   % the roads matter more now
-        drawLine(labels.Area.Paths.Items(ith_item).LatLon,[0.35 0.65 1],pathWidth,'-');
+        fcn_INTERNAL_drawLine(labels.Area.Paths.Items(ith_item).LatLon,[0.35 0.65 1],pathWidth,'-');
     end
 end
 
@@ -1554,42 +1747,71 @@ for ith_road = 1:numel(labels.Road)
     laneColor = [0.3 1 0.8];
     if isCurrent, laneColor = [1 0.6 0.1]; end
     if strcmp(current.Step,'Lanes') || isempty(road.Paint.Items)
-        lines = fcn_HandTrace_laneLines(lanes.LatLon,LanesForward=lanes.Settings.LanesForward, ...
-            LanesBackward=lanes.Settings.LanesBackward,LaneWidth=lanes.Settings.LaneWidth,FigNum=-1);
+        % Thin and solid: a dashed line would look like dashed paint
+        lines = fcn_INTERNAL_roadLines(road);
         for ith_line = 1:numel(lines)
-            drawLine(lines(ith_line).LatLon,laneColor,1.5,'--');
+            borderColor = laneColor;
+            if isempty(lines(ith_line).Paint), borderColor = [0.4 0.9 0.3]; end  % edge of a shoulder
+            fcn_INTERNAL_drawLine(lines(ith_line).LatLon,borderColor,1.2,'-');
         end
     end
     if any(strcmp(current.Step,{'Split','Lanes'}))
-        drawLine(lanes.LatLon,laneColor,3,'-');   % the center line, which can be moved
+        fcn_INTERNAL_drawLine(lanes.LatLon,laneColor,3,'-');   % the center line, which can be moved
     end
     for ith_item = 1:numel(road.Paint.Items)
         item = road.Paint.Items(ith_item);
-        if ~item.Checked
-            drawLine(item.LatLon,[1 0.3 0.9],6,'-',0.45);  % pink behind it: not accepted yet
+        if isequal(state.Chosen,[ith_road ith_item])
+            fcn_INTERNAL_drawLine(item.LatLon,[0.1 0.9 1],11,'-',0.6);  % chosen in the list
         end
-        [paintColor, lineStyle] = fcn_INTERNAL_paintLook(item.Type,state.Markings);
-        drawLine(item.LatLon,paintColor,2,lineStyle);
+        [paintColor, lineStyle, isDouble] = fcn_INTERNAL_paintLook(item.Type,state.Markings);
+        if strcmp(current.Step,'Lanes')
+            fcn_INTERNAL_drawLine(item.LatLon,paintColor,1.5,lineStyle,0.35);  % faint: the borders matter now
+        elseif isDouble
+            % Two lines: a wide one with a dark gap along its middle. Wider than
+            % real, so that it is seen as double at any zoom.
+            fcn_INTERNAL_drawLine(item.LatLon,paintColor,6,lineStyle);
+            fcn_INTERNAL_drawLine(item.LatLon,[0.15 0.15 0.15],2,'-');
+        else
+            fcn_INTERNAL_drawLine(item.LatLon,paintColor,2.5,lineStyle);
+        end
     end
     for ith_item = 1:numel(road.Objects.Items)
         item = road.Objects.Items(ith_item);
-        drawLine(item.LatLon,[1 0.4 0.3],2.5,'-');
+        fcn_INTERNAL_drawLine(item.LatLon,[1 0.4 0.3],2.5,'-');
         if size(item.LatLon,1)==1
-            drawPoints(item.LatLon,[1 0.4 0.3]);
+            fcn_INTERNAL_drawPoints(item.LatLon,[1 0.4 0.3]);
         end
-        drawText(item.LatLon(1,:),item.Type,[0.5 0.1 0.05]);
+        if any(strcmp(current.Step,{'Objects','Check'}))
+            fcn_INTERNAL_drawText(item.LatLon(1,:),item.Type,[0.5 0.1 0.05]);
+        end
     end
     nameColor = [0.05 0.35 0.25];
     if isCurrent, nameColor = [0.75 0.35 0]; end
     middle = floor(size(lanes.LatLon,1)/2);
-    drawText(mean(lanes.LatLon(middle:middle+1,:),1),road.Name,nameColor);  % between two points, so that it hides none
+    if ~(strcmp(current.Step,'Paint') && isscalar(current.Index) && isCurrent)
+        fcn_INTERNAL_drawText(mean(lanes.LatLon(middle:middle+1,:),1),road.Name,nameColor);  % between two points, so that it hides none
+    end
 end
 for ith_junction = 1:numel(labels.Junction)
     junction = labels.Junction(ith_junction);
-    drawPoints(junction.LatLon,[0.6 0.4 1]);
-    drawText(junction.LatLon,junction.Name,[0.3 0.15 0.6]);
+    fcn_INTERNAL_drawPoints(junction.LatLon,[0.6 0.4 1]);
+    fcn_INTERNAL_drawText(junction.LatLon,junction.Name,[0.3 0.15 0.6]);
     for ith_item = 1:numel(junction.Connections.Items)
-        drawLine(junction.Connections.Items(ith_item).LatLon,[0.75 0.6 1],2.5,'-');
+        fcn_INTERNAL_drawLine(junction.Connections.Items(ith_item).LatLon,[0.75 0.6 1],2.5,'-');
+    end
+end
+
+% In the paint step, each line has its number and name beside it, in the part
+% that is in view; one below the other, so that they do not cover each other
+if strcmp(current.Step,'Paint')
+    [names, places] = fcn_INTERNAL_lineNames(labels,current.Index);
+    for ith_name = 1:numel(names)
+        line = labels.Road(places(ith_name,1)).Paint.Items(places(ith_name,2)).LatLon;
+        place = fcn_INTERNAL_placeInView(line,0.15+0.7*mod(ith_name-0.5,8)/min(max(numel(names),1),8));
+        if ~isempty(place)
+            text(mapAxes,place(1),place(2),['  ' names{ith_name} ' '],'FontSize',10,'FontWeight','bold','Color',[1 1 1], ...
+                'BackgroundColor',[0.13 0.20 0.30],'Margin',1,'Tag','label','HitTest','off','Interpreter','none','Clipping','on');
+        end
     end
 end
 
@@ -1598,53 +1820,75 @@ pointSize = 5;
 if strcmp(state.Mode,'correct'), pointSize = 11; end
 targets = fcn_INTERNAL_targets(labels,current);
 for ith_target = 1:numel(targets)
-    drawPoints(targets(ith_target).LatLon,[1 1 1],pointSize);
+    fcn_INTERNAL_drawPoints(targets(ith_target).LatLon,[1 1 1],pointSize);
 end
 
-    function latLon = closeIt(latLon)
-        latLon = latLon([1:end 1],:);
-    end % Ends closeIt
+    function place = fcn_INTERNAL_placeInView(line, fraction)
+        % The place on a line at this height of the map, counted from the top
+        % (or from the left, for a line that runs across)
+        fine = interp1(1:size(line,1),line,linspace(1,size(line,1),400));
+        isInView = fine(:,1)>mapAxes.LatitudeLimits(1) & fine(:,1)<mapAxes.LatitudeLimits(2) & ...
+            fine(:,2)>mapAxes.LongitudeLimits(1) & fine(:,2)<mapAxes.LongitudeLimits(2);
+        fine = fine(isInView,:);
+        place = [];
+        if isempty(fine), return, end
+        height = diff(mapAxes.LatitudeLimits); width = diff(mapAxes.LongitudeLimits);
+        if range(fine(:,1))/height>=range(fine(:,2))/width
+            wanted = mapAxes.LatitudeLimits(2)-fraction*height;
+            [~, nearest] = min(abs(fine(:,1)-wanted));
+        else
+            wanted = mapAxes.LongitudeLimits(1)+fraction*width;
+            [~, nearest] = min(abs(fine(:,2)-wanted));
+        end
+        place = fine(nearest,:);
+    end % Ends fcn_INTERNAL_placeInView
 
-    function drawLine(latLon, lineColor, lineWidth, lineStyle, opacity)
+    function latLon = fcn_INTERNAL_closeIt(latLon)
+        latLon = latLon([1:end 1],:);
+    end % Ends fcn_INTERNAL_closeIt
+
+    function fcn_INTERNAL_drawLine(latLon, lineColor, lineWidth, lineStyle, opacity)
         if nargin<5, opacity = 1; end
         geoplot(mapAxes,latLon(:,1),latLon(:,2),lineStyle,'Color',[lineColor opacity],'LineWidth',lineWidth,'Tag','label','HitTest','off');
-    end % Ends drawLine
+    end % Ends fcn_INTERNAL_drawLine
 
-    function drawPoints(latLon, faceColor, markerSize)
+    function fcn_INTERNAL_drawPoints(latLon, faceColor, markerSize)
         if nargin<3, markerSize = 8; end
         geoplot(mapAxes,latLon(:,1),latLon(:,2),'o','MarkerSize',markerSize,'MarkerFaceColor',faceColor,'MarkerEdgeColor',[0 0 0],'Tag','label','HitTest','off');
-    end % Ends drawPoints
+    end % Ends fcn_INTERNAL_drawPoints
 
-    function drawArea(latLon, areaColor)
-        outline = closeIt(latLon);
-        drawLine(outline,areaColor,2.5,'-');
+    function fcn_INTERNAL_drawArea(latLon, areaColor)
+        outline = fcn_INTERNAL_closeIt(latLon);
+        fcn_INTERNAL_drawLine(outline,areaColor,2.5,'-');
         geoplot(mapAxes,geopolyshape(outline(:,1),outline(:,2)),'FaceColor',areaColor,'FaceAlpha',0.25,'EdgeColor','none','Tag','label','HitTest','off');
-    end % Ends drawArea
+    end % Ends fcn_INTERNAL_drawArea
 
-    function drawText(latLon, text_, backColor)
+    function fcn_INTERNAL_drawText(latLon, text_, backColor)
         text(mapAxes,latLon(1),latLon(2),text_,'FontSize',11,'FontWeight','bold','Color',[1 1 1],'BackgroundColor',backColor, ...
             'Margin',2,'Tag','label','HitTest','off','Interpreter','none','Clipping','on');
-    end % Ends drawText
+    end % Ends fcn_INTERNAL_drawText
 
-    function drawArrow(latLon, arrowColor, isBothWays)
-        drawLine(latLon,arrowColor,4,'-');
-        drawHead(latLon(1,:),latLon(2,:),arrowColor);
-        if isBothWays, drawHead(latLon(2,:),latLon(1,:),arrowColor); end
-    end % Ends drawArrow
+    function fcn_INTERNAL_drawArrow(latLon, arrowColor, isBothWays)
+        fcn_INTERNAL_drawLine(latLon,arrowColor,4,'-');
+        fcn_INTERNAL_drawHead(latLon(1,:),latLon(2,:),arrowColor);
+        if isBothWays, fcn_INTERNAL_drawHead(latLon(2,:),latLon(1,:),arrowColor); end
+    end % Ends fcn_INTERNAL_drawArrow
 
-    function drawHead(tail, tip, arrowColor)
+    function fcn_INTERNAL_drawHead(tail, tip, arrowColor)
         % Two short strokes at the tip, 35 degrees off the arrow
         back = fcn_INTERNAL_toMeters(tail,tip);
         back = back/max(norm(back),eps)*min(0.4*norm(back),6);
         turn = @(angle) back*[cosd(angle) sind(angle); -sind(angle) cosd(angle)];
         strokes = [turn(35); 0 0; turn(-35)];
-        drawLine([tip(1)+strokes(:,2)/111320, tip(2)+strokes(:,1)/(111320*cosd(tip(1)))],arrowColor,4,'-');
-    end % Ends drawHead
+        fcn_INTERNAL_drawLine([tip(1)+strokes(:,2)/111320, tip(2)+strokes(:,1)/(111320*cosd(tip(1)))],arrowColor,4,'-');
+    end % Ends fcn_INTERNAL_drawHead
 end % Ends fcn_INTERNAL_showMap
 
 %% fcn_INTERNAL_paintLook
-function [paintColor, lineStyle] = fcn_INTERNAL_paintLook(type, markings)
-% Color and dashes of a kind of paint, from the list of standard markings
+function [paintColor, lineStyle, isDouble] = fcn_INTERNAL_paintLook(type, markings)
+% Color and dashes of a kind of paint, from the list of standard markings, and
+% whether it is two lines side by side
+isDouble = startsWith(type,'Double') || strcmp(type,'Solid and broken yellow') || strcmp(type,'Left-turn lane, both ways');
 paintColor = [0.6 0.6 1]; lineStyle = ':';   % "Cannot see", and kinds not in the list
 which = find(strcmp({markings.Name},type),1);
 if ~isempty(which)
