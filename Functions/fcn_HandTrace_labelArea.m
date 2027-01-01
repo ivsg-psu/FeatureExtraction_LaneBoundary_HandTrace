@@ -316,7 +316,7 @@ switch stepName
         info.Title = 'Lanes';
         info.Box = 'Lanes';
         info.Help = ['How many lanes, and how wide? The map follows each change: thick is the center line, thin are the borders, ' ...
-            'green the edges of the shoulders. "Forward" is the way the center line was drawn; left and right are seen that way.'];
+            'the green strips are the shoulders. "Forward" is the way the center line was drawn; left and right are seen that way.'];
         info.Tools = {'Draw the center line again','Center line','line'};
     case 'Paint'
         info.Title = 'Paint';
@@ -1746,13 +1746,20 @@ for ith_road = 1:numel(labels.Road)
     lanes = road.Lanes.Items(1);
     laneColor = [0.3 1 0.8];
     if isCurrent, laneColor = [1 0.6 0.1]; end
+    % The shoulders have no paint of their own: a green strip, in every step
+    lines = fcn_INTERNAL_roadLines(road);
+    if isempty(lines(1).Paint)
+        fcn_INTERNAL_drawShoulder(lines(2).LatLon,lines(1).LatLon,'left shoulder');
+        lines(1) = [];
+    end
+    if isempty(lines(end).Paint)
+        fcn_INTERNAL_drawShoulder(lines(end-1).LatLon,lines(end).LatLon,'right shoulder');
+        lines(end) = [];
+    end
     if strcmp(current.Step,'Lanes') || isempty(road.Paint.Items)
         % Thin and solid: a dashed line would look like dashed paint
-        lines = fcn_INTERNAL_roadLines(road);
         for ith_line = 1:numel(lines)
-            borderColor = laneColor;
-            if isempty(lines(ith_line).Paint), borderColor = [0.4 0.9 0.3]; end  % edge of a shoulder
-            fcn_INTERNAL_drawLine(lines(ith_line).LatLon,borderColor,1.2,'-');
+            fcn_INTERNAL_drawLine(lines(ith_line).LatLon,laneColor,1.2,'-');
         end
     end
     if any(strcmp(current.Step,{'Split','Lanes'}))
@@ -1860,12 +1867,38 @@ end
     function fcn_INTERNAL_drawArea(latLon, areaColor)
         outline = fcn_INTERNAL_closeIt(latLon);
         fcn_INTERNAL_drawLine(outline,areaColor,2.5,'-');
-        geoplot(mapAxes,geopolyshape(outline(:,1),outline(:,2)),'FaceColor',areaColor,'FaceAlpha',0.25,'EdgeColor','none','Tag','label','HitTest','off');
+        fcn_INTERNAL_fillArea(outline,areaColor,0.25,'label');
     end % Ends fcn_INTERNAL_drawArea
 
-    function fcn_INTERNAL_drawText(latLon, text_, backColor)
+    function fcn_INTERNAL_fillArea(outline, areaColor, opacity, name)
+        % MATLAB takes a counterclockwise outline as everything outside it
+        if ~ispolycw(outline(:,2),outline(:,1))
+            outline = flipud(outline);
+        end
+        geoplot(mapAxes,geopolyshape(outline(:,1),outline(:,2)),'FaceColor',areaColor,'FaceAlpha',opacity,'EdgeColor','none', ...
+            'Tag','label','DisplayName',name,'HitTest','off');
+    end % Ends fcn_INTERNAL_fillArea
+
+    function fcn_INTERNAL_drawShoulder(innerLine, outerLine, name)
+        % A see-through green strip, with a thin outer edge. Its word is only
+        % written in the steps where it does not hide the work.
+        green = [0.35 1 0.25];
+        fcn_INTERNAL_fillArea([innerLine; flipud(outerLine); innerLine(1,:)],green,0.40,name);
+        fcn_INTERNAL_drawLine(outerLine,green,1.2,'-');
+        if any(strcmp(current.Step,{'Lanes','Check'}))
+            fraction = 0.35;
+            if startsWith(name,'right'), fraction = 0.65; end
+            place = fcn_INTERNAL_placeInView(outerLine,fraction);
+            alignment = 'left';
+            if mean(outerLine(:,2))<mean(innerLine(:,2)), alignment = 'right'; end  % west side: the word goes west of it
+            if ~isempty(place), fcn_INTERNAL_drawText(place,'shoulder',[0.10 0.45 0.10],alignment); end
+        end
+    end % Ends fcn_INTERNAL_drawShoulder
+
+    function fcn_INTERNAL_drawText(latLon, text_, backColor, alignment)
+        if nargin<4, alignment = 'left'; end   % the text starts at the place
         text(mapAxes,latLon(1),latLon(2),text_,'FontSize',11,'FontWeight','bold','Color',[1 1 1],'BackgroundColor',backColor, ...
-            'Margin',2,'Tag','label','HitTest','off','Interpreter','none','Clipping','on');
+            'HorizontalAlignment',alignment,'Margin',2,'Tag','label','HitTest','off','Interpreter','none','Clipping','on');
     end % Ends fcn_INTERNAL_drawText
 
     function fcn_INTERNAL_drawArrow(latLon, arrowColor, isBothWays)

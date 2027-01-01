@@ -457,6 +457,13 @@ lineList = findall(windowHandle,'Tag','lineList');
 assert(isequal(lineList.Items,{'1  White edge line, left  ?','2  Double solid yellow  ?','3  White edge line, right  ?'}));  % none for the shoulder
 mapTexts = get(findall(state.Map,'Type','text','Tag','label'),'String');
 assert(any(strcmp(mapTexts,'  2  Double solid yellow  ? ')));
+% The shoulder shows in this step too, and in Check: a green strip, which
+% covers 6 ft beside the road and not the rest of the Earth
+strip = findall(state.Map,'Type','polygon','DisplayName','right shoulder');
+assert(isscalar(strip));
+assert(area(strip.ShapeData)>100 && area(strip.ShapeData)<1000);   % about 200 m long, 1.8 m wide
+assert(isempty(findall(state.Map,'Type','polygon','DisplayName','left shoulder')));
+
 tool.Press('changeKind');
 assert(contains(state.Message.Text,'choose a line'));
 tool.Set('lineList',[1 2]);
@@ -466,6 +473,18 @@ labels = tool.Labels();
 assert(strcmp(labels.Road(1).Paint.Items(2).Type,'Broken yellow'));
 assert(strcmp(labels.Road(1).Paint.Items(2).MadeBy,'helper, corrected'));
 assert(strcmp(lineList.Items{2},'2  Broken yellow'));
+tool.Open('Area','Check',1);
+assert(isscalar(findall(state.Map,'Type','polygon','DisplayName','right shoulder')));
+assert(isscalar(findall(state.Map,'Type','text','Tag','label','String','shoulder')));
+
+% An area drawn either way round is filled inside
+tool.Open('Area','InOut',1);
+corners = [40.862 -77.838; 40.863 -77.838; 40.863 -77.837; 40.862 -77.837];
+tool.Press('drawCango'); tool.Click(corners); tool.Finish();
+tool.Press('drawCannotgo'); tool.Click(flipud(corners)); tool.Finish();
+filled = findall(state.Map,'Type','polygon','DisplayName','label');
+assert(numel(filled)==2);
+assert(all(arrayfun(@(shape) area(shape.ShapeData),filled)<1e5));
 delete(windowHandle); delete(labelFile);
 
 %% TEST case: from Check, a click opens what is missing, and "Save and close" closes

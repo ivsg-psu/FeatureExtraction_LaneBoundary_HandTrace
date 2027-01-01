@@ -42,7 +42,7 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 5. For each road: **Lanes** (how many each way, their width, and a shoulder on each side with its own width), **Paint**, **Objects**. For each junction: **Connections**.
 6. **Check:** the list of what is missing; a click on a line opens that step. Then "Save and close", or "Label another piece of this map". Never locked.
 
-**Lanes** are entered in feet and saved in meters. Every change shows on the map at once: the center line is thick, the borders are thin and solid (dashed lines are only ever dashed paint), and the outer edges of the shoulders are green.
+**Lanes** are entered in feet and saved in meters. Every change shows on the map at once: the center line is thick, the borders are thin and solid (dashed lines are only ever dashed paint), and the shoulders are see-through green strips (Q027). The strips show in every step; the word "shoulder" is written beside them in "Lanes" and "Check". In the file, they are the widths `ShoulderLeft` and `ShoulderRight` of the road's lanes.
 
 **Paint:** each line has its number and name on the map and in a list. "?" marks a guess of the tool, until "Done". A line chosen in the list lights up on the map, and its kind can be changed there. Double lines are drawn wider than real, so that they are seen as double.
 
@@ -106,6 +106,7 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, Sean, 4:31 AM: "how are shoulders designated? [...] Since they have no markings, how can a user glance at the road copy and see where the shoulders edges area?" Answer: only in the lanes step, until then. Q027 A (Sean): a green strip, in every step.
 - 2027-01-01, T002b (Sean, 4:13 AM), from step 4 to "Check", with one road. In Sean's words:
   1. "Step 4 works now, Road 1 row appeared."
   2. "Suggest we avoid dotted lines - they are very difficult to read and imply dashed line markings on the road itself, which is a cognitive error. Thin solid lines are fine in this case."

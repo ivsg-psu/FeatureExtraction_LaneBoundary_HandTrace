@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2027-01-01)
-Next IDs: Q027 · S001 · W026 · D025 · T003 · B014 · L002 · R001
+Next IDs: Q028 · S001 · W026 · D025 · T003 · B015 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -110,8 +110,10 @@ Next IDs: Q027 · S001 · W026 · D025 · T003 · B014 · L002 · R001
 - **Kept as they are, by choice, for the release notes:** `directedPathTwoWay` entries are drawn like one-way paths, since the drawing library has no two-way type. Two old wishes stay in the main demo's TO-DO: a way to compare maps, and a complete list of lane markings (USA: W018; EU: not started).
 
 ## Finished (newest first)
+- 2027-01-01 Shoulders show as green strips in every step (Q027 A). Guard: test case 20016.
+- 2027-01-01 B014: a filled area ("can go", "cannot go") drawn counterclockwise was, for MATLAB, everything on Earth outside it (found by a test while adding the strips; how it looked in a visible window was not seen). Fix: the points are put in clockwise order for drawing; the saved points stay as drawn. Guard: test case 20016.
 - 2027-01-01 T002b (Sean, 4:13 AM): the first real road labeled from start to end. Sean's nine points, in the design file's Change log, are done: lanes in feet, shoulders, changes shown at once, solid thin borders, named paint, "Save and close". Guard: test cases 20015 to 20018.
-- 2027-01-01 B012: the map could not be moved while "Move a point" was on (Sean, T002b: "Unable to pan"; that the tool was on then is Claude's guess). Fix: dragging moves the map, except on a point. Not testable without a real mouse: in T002c.
+- 2027-01-01 B012: the map could not be moved while "Move a point" was on (Sean, T002b: "Unable to pan"; Sean confirmed at 4:31 AM that it was on). Fix: dragging moves the map, except on a point. Not testable without a real mouse: in T002c.
 - 2027-01-01 B013: "the usual lines" came on top of the earlier ones, if those had been accepted (found while fixing T002b's point about shoulders). Fix: the helper replaces its own lines; corrected ones stay. Guard: test case 20005.
 - 2027-01-01 B011: the labeling tool said "Zoom level 20.0, sharp enough" over the older, blurred picture (Sean, 3:40 AM, with a screenshot). Measured hidden: the map changes to the sharp picture at 20 exactly, and 19.96 was shown as 20.0. That Sean's value was just below 20 is likely, not proven. Fix: the number is never rounded up; the buttons go to whole levels; after the wheel stops, a value within 0.1 below a whole level goes up to it, and the level is set again so that the map redraws. Guard: test case 20013. Confirmed by Sean at 4:01 AM: "Picture is sharp at zoom level 20 now".
 - 2027-01-01 B009: "Move a point" did nothing in the roads step of the labeling tool (Sean, T002). Cause: the code left that step out, but showed the button. Fix: center lines and junctions can be moved there, and points are always shown. Guard: test case 20011.
