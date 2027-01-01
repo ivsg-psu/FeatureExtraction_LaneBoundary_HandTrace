@@ -293,8 +293,97 @@ tool.Press('drawPaint');
 assert(~contains(state.Message.Text,'Zoom in'));
 delete(windowHandle); delete(labelFile);
 
-%% TEST case: wrong inputs are errors, and leave no window behind
+%% TEST case: one path per direction makes one road, and pressing twice is harmless
 figNum = 20010;
+titleString = sprintf('TEST case: one path per direction makes one road, and pressing twice is harmless');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+tool.Press('useScreen'); tool.Press('answerDone');
+tool.Press('drawIn'); tool.Click([40.8630 -77.8378; 40.8629 -77.8377]); tool.Press('answerDone');
+tool.Press('drawPath');
+tool.Click([40.8630 -77.83700; 40.8620 -77.83700]); tool.Finish();   % south
+tool.Click([40.8620 -77.83696; 40.8630 -77.83696]); tool.Finish();   % north, 3.4 m to the east
+tool.Press('answerDone');
+tool.Press('roadsFromPaths');
+labels = tool.Labels();
+assert(isscalar(labels.Road));
+settings = labels.Road.Lanes.Items.Settings;
+assert(settings.LanesForward==1 && settings.LanesBackward==1 && abs(settings.LaneWidth-3.4)<0.05);
+assert(all(abs(labels.Road.Lanes.Items.LatLon(:,2)+77.83698)<1e-7));
+state = windowHandle.UserData;
+assert(contains(state.Message.Text,'Road 1 from 2 path(s)'));
+assert(strcmp(get(findall(windowHandle,'Tag','soFar'),'Text'),'So far: 2 paths, 1 roads, 0 junctions'));
+tool.Press('roadsFromPaths');
+assert(isequal(tool.Labels(),labels));
+assert(contains(state.Message.Text,'already'));
+
+%% TEST case: in the roads step, points of center lines and junctions can be moved
+figNum = 20011;
+titleString = sprintf('TEST case: in the roads step, points of center lines and junctions can be moved');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+% (goes on in the window of the case before)
+tool.Press('drawJunction'); tool.Click([40.8632 -77.8370]);
+tool.Press('correct');
+assert(isequal(get(findall(windowHandle,'Tag','correct'),'BackgroundColor'),[1 0.80 0.50]));  % orange: in use
+from = labels.Road.Lanes.Items.LatLon(1,:);
+tool.Drag(from,from+[0.00003 0]);
+tool.Drag([40.8632 -77.8370],[40.8633 -77.8371]);
+labels = tool.Labels();
+assert(max(abs(labels.Road.Lanes.Items.LatLon(1,:)-from-[0.00003 0]))<1e-12);
+assert(isequal(labels.Junction.LatLon,[40.8633 -77.8371]));
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: the press and release of the mouse never undo what a button did
+figNum = 20012;
+titleString = sprintf('TEST case: the press and release of the mouse never undo what a button did');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+windowHandle.WindowButtonDownFcn([],[]);
+tool.Press('useScreen');
+windowHandle.WindowButtonMotionFcn([],[]);
+windowHandle.WindowButtonUpFcn([],[]);
+labels = tool.Labels();
+assert(isscalar(labels.Area.Outline.Items));
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: the zoom level is shown, and the zoom buttons change it
+figNum = 20013;
+titleString = sprintf('TEST case: the zoom level is shown, and the zoom buttons change it');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+state = windowHandle.UserData;
+assert(contains(state.Zoom.Text,'Zoom level 18.0') && contains(state.Zoom.Text,'zoom in to 20'));
+tool.Press('zoomIn');
+assert(contains(state.Zoom.Text,'Zoom level 19.0'));
+tool.Press('zoom20');
+assert(abs(state.Map.ZoomLevel-20)<1e-6);
+assert(contains(state.Zoom.Text,'Zoom level 20.0') && contains(state.Zoom.Text,'sharp enough'));
+tool.Press('zoomOut');
+assert(contains(state.Zoom.Text,'Zoom level 19.0'));
+delete(windowHandle);
+
+%% TEST case: lane numbers changed in the panel count, also with "Done" alone
+figNum = 20014;
+titleString = sprintf('TEST case: lane numbers changed in the panel count, also with "Done" alone');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+tool.Open('Road','Lanes',2);
+tool.Set('lanesForward',3);
+tool.Press('answerDone');
+labels = tool.Labels();
+assert(labels.Road(2).Lanes.Items.Settings.LanesForward==3);
+assert(strcmp(labels.Road(2).Lanes.Answer,'present'));
+assert(labels.Road(1).Lanes.Items.Settings.LanesForward==1);
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: wrong inputs are errors, and leave no window behind
+figNum = 20015;
 titleString = sprintf('TEST case: wrong inputs are errors, and leave no window behind');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 

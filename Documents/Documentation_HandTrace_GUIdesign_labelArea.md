@@ -1,10 +1,10 @@
 # GUI design: fcn_HandTrace_labelArea
 
-**Status:** FIRST WORKING VERSION (2027-01-01), for Sean to try (T002). Tested hidden, through its own buttons; no person has used it with a real mouse yet.
+**Status:** SECOND VERSION (2027-01-01), repaired after Sean's first use, which stopped at step 4. Tested hidden, through its own buttons; clicks and drags of a real mouse cannot be tested that way.
 
 ## Review now
 
-- T002, below: label the road beside the test track from start to end.
+- T002b, below: go on from step 4 with the repaired tool.
 
 ## 1. What it is
 
@@ -16,9 +16,10 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 ## 2. The window
 
-- **Top line:** what to do now; on the right, when the labels were last saved.
-- **Map** (left): satellite picture. Drag moves it and the wheel zooms, also while drawing.
-- **Task** (right): the step being worked on: its question, its tools, and the answer buttons.
+- **Top line:** what just happened, or what to do now, on yellow. Every press of a button gets an answer here.
+- **Map** (left): satellite picture. Drag moves it and the wheel zooms, also while drawing. MATLAB's own map toolbar is off, since a click on it would also count as a click on the map. The points of the current step are white circles, larger while they can be moved.
+- **Line below the map:** zoom buttons, the zoom level with the size of a pixel and whether it is enough for paint, the place of the mouse, and when the labels were last saved.
+- **Task** (right): the step being worked on: its question, a count of what it holds, its tools, and the answer buttons. The tool in use is orange.
 - **Rows** (bottom): one row for the area, one that opens a step for all roads at once, then one per road and junction. They scroll in both directions.
 
 | Sign in a box | Meaning |
@@ -37,7 +38,7 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 1. **Outline:** one or more polygons, or what is on the screen. A piece of a road, or several short pieces, are fine.
 2. **In, out, where:** arrows for in, out and both ways; areas where vehicles can go, or cannot.
 3. **Paths:** lines.
-4. **Roads:** one road from each path, or drawn by hand; junctions as points.
+4. **Roads:** made from the paths (`fcn_HandTrace_roadsFromPaths`), or drawn by hand; junctions as points. Paths side by side are the lanes of one road, and its center line runs between the two directions. A path alone is the middle of a two-way road.
 5. For each road: **Lanes** (how many each way, and their width, from a center line), **Paint**, **Objects**. For each junction: **Connections**.
 6. **Check:** the list of what is missing. Never locked.
 
@@ -59,12 +60,12 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 - **Labels are not checked against surveyed positions.**
 - A road has one number of lanes along its whole length, and one lane width.
 - The center line is a line through the clicked points; no smooth curves yet.
-- A path is used as the road's center line, which only fits when it was drawn along the middle.
+- Paths become one road only when they run side by side for at least 80% of the shorter one, 6 m apart or less on average. Paths that part at a junction are not split there yet.
 - Not in this version: example pictures for each step, the stall helper, vehicle paths, dated layers.
 
 ## Plan
 
-1. Sean tries it (T002).
+1. Sean tries it (T002b).
 2. Fix what gets in the way.
 3. Next places, in Sean's order (README.md): a simple intersection, the test track, the Reber parking lot.
 4. Candidates for the next helpers: lines found in the picture (see below), and the row of stalls.
@@ -74,23 +75,22 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 ## Tests for the user
 
-### T002: label the road beside the test track
+### T002b: go on with the road beside the test track
 
-Why Sean: Claude could not see the window or use a real mouse in the hidden tests. Code has checked the steps, saving, undo, and the locks.
+Why Sean: Claude cannot use a real mouse in the hidden tests. Code has checked the steps, saving, undo, the locks, and Sean's own labels at step 4, on a copy.
 
-In MATLAB, in the repo's folder:
+Close the old window first. In MATLAB, in the repo's folder:
 
 ```
-script_demo_HandTrace
 fcn_HandTrace_labelArea
 ```
 
-Close the demo menu after the first line. Then work from box 1 to "Check". Please judge:
+It opens at step 4 with the work done so far. Press "Make the roads from the paths" once, then "Done", and go on to "Check". Please judge:
 
-1. Does moving and zooming the map while drawing feel right? Does a click ever get lost, or count twice?
-2. At each step, was it clear what to do next?
-3. Where did it become tedious?
-4. Do the texts and boxes fit, and are the signs easy to read?
+1. Step 4: is it clear now what happened, and what to do next?
+2. "Move a point": does dragging a white circle work, and feel right?
+3. Does a click ever get lost, or count twice?
+4. Where does it become tedious?
 
 The labels are saved in `Data/Labels`. Closing the window at any time loses nothing.
 
@@ -100,4 +100,5 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, T002, first round (Sean, 3:27 AM), steps 1 to 3 done, stuck at step 4. "Suggest showing zoom level. [...] Sean cannot tell what zoom level 19 or 20 is by using the zoom in or zoom out utility." "Having a LOT of trouble at Roads and Junctions panel figuring out how to draw a road. Double-clicking on "Make one road" button doesn't seem to work, "Draw a road" doesn't seem to work, and "Move a point" doesn't work (and is especially confusing with dotted lines, since cannot see where points are)." Repaired as B009 and B010, in Documents/Claude/work_queue.md.
 - 2027-01-01, Claude: first version.

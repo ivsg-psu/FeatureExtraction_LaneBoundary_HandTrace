@@ -451,9 +451,9 @@ fcn_HandTrace_labelArea(MapCenter=[40.7937 -77.8642], ZoomLevel=19);
 
 Its design and known limits are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
 
-#### fcn_HandTrace_emptyLabels, fcn_HandTrace_labelStatus, fcn_HandTrace_laneLines
+#### fcn_HandTrace_emptyLabels, fcn_HandTrace_labelStatus, fcn_HandTrace_roadsFromPaths, fcn_HandTrace_laneLines
 
-These three do the work behind it. fcn_HandTrace_emptyLabels says what a saved set of labels looks like. fcn_HandTrace_labelStatus says which steps are done, open or locked, and what is missing. fcn_HandTrace_laneLines gives the lane borders of a road from its center line, with the paint that is usual there.
+These four do the work behind it. fcn_HandTrace_roadsFromPaths turns the paths that vehicles take into roads: paths side by side become the lanes of one road. fcn_HandTrace_emptyLabels says what a saved set of labels looks like. fcn_HandTrace_labelStatus says which steps are done, open or locked, and what is missing. fcn_HandTrace_laneLines gives the lane borders of a road from its center line, with the paint that is usual there.
 
 #### fcn_HandTrace_createMenusFromFile
 
