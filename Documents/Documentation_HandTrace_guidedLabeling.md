@@ -1,10 +1,10 @@
 # Design: a guided way to label an area
 
-**Status:** DESIGN, questions being answered (Sean and Claude, since 2026-12-31). Nothing here is built. Next: a few more questions, then a Think session, then 5 to 10 mock-ups.
+**Status:** DESIGN, mock-ups for review (Sean and Claude, since 2026-12-31). Nothing here is built. Next: Sean picks two or three of the layouts in Documentation_HandTrace_interfaceMockups.md (Q023).
 
 ## Review now
 
-- Section 4: does the proposed order of steps, taken from ASAM OpenDRIVE, match what Sean has in mind?
+- The mock-ups: Documentation_HandTrace_interfaceMockups.md.
 
 ## 1. The question
 
@@ -20,7 +20,15 @@ Sean, 2026-12-31: "how do we guide the user most clearly, simply, and quickly th
 - **Details of the first version (Q018):** to be taken from ASAM OpenDRIVE, not asked: section 3.
 - **Saved form (Q019):** a MATLAB file in the same layers as OpenDRIVE; .xodr files later.
 - **Mock-ups (Q021):** pictures of all ideas first; the two or three that Sean picks are then made clickable.
-- **Reference lines (Q020):** a direction, for the Think session: section 6.
+- **Reference lines (Q020):** found last, from the travel paths: section 6.
+- **Frame (D021, D022):** a short flowchart; its boxes are in section 4. Travel comes before paint.
+- **Helpers (D021, D022):** small functions inside a step that take over repeated clicking; never one that runs the whole process. What a helper or a template makes can always be corrected. At least one easy helper may belong in the first version, since students gave up after one or two steps because of the clicking.
+- **Four states for every item (D022):** not looked at; looked, none; present; cannot see.
+- **Every label keeps** its author, date and source picture from the first day, so that labels of several people can be merged later (D022).
+- **Examples (D022):** each step shows the same place as started, good enough and finished.
+- **Vehicle classes (D022):** a label can say for which vehicle types a marking or path cannot be driven. The types are in README.md, "Vehicle Types".
+- **Work zones (D022):** dated, or a separate layer.
+- **Dropped or later (D021):** the interview layout is dropped. When something changes after it was labeled, what hangs on it is marked "check again"; this and merging are thought through once the process works.
 - **Markings are strong suggestions, not requirements (D020).** They are labeled where they are painted; lanes and vehicle paths are not forced onto them, since markings are sometimes in error or not feasible for vehicle motion.
 
 ## 3. What ASAM OpenDRIVE 1.7.0 says
@@ -47,41 +55,34 @@ What follows from it:
 - **The dependencies are real.** Nearly everything hangs on the reference line, and markings hang on lanes. This supports Q016 B.
 - **Road edges are not a separate step.** Shoulder, curb and border are lanes. Barriers are objects.
 - **Paint and lane may differ, but only as an offset.** By default a marking sits on the lane border (9.6). Where the paint runs elsewhere, the standard stores its distance from the border (`tOffset`, and `sway` in 9.6.3, meant mainly for construction sites). So a lane can stay where vehicles can drive while the marking stays where it is painted (D020).
-- **Open: does tracing paint have to wait for lanes?** In the standard, a marking belongs to a lane. A person, however, sees the paint first, and it is evidence for where the lanes are. The tool could let the user trace paint early and attach it to a lane later. For the Think session, since it touches Q016.
+- **Open: does tracing paint have to wait for lanes?** In the standard, a marking belongs to a lane. Answered by D021 and D022: travel and lanes come first. Students who started with the paint lost sight of how vehicles travel.
 - **A parking lot fits,** if its aisles are roads and its stalls are objects of those roads (11.5). A driveway into a lot may be a "virtual junction" of the main road (10, table 42). Not tried on the Reber lot.
 
-## 4. Proposed steps
+## 4. The steps: a flowchart
 
-*Written before Sean's answer to Q020; steps 3 to 5 may change with section 6.*
+Accepted by Sean as the starting point (D022). For the whole area:
 
-For the whole area:
+1. **Outline the area:** the exact boundary. The tool can take the bounding box from it.
+2. **In, out, and where:** where vehicles come in and go out; then where they can go, or where they cannot, whichever the user finds easier to draw.
+3. **Travel paths** between the ways in and out.
+4. **Roads and junctions:** the paths are split, which gives the list of parts.
+5. **For each road:** lanes (how many, where the number changes, their edges and types, and the road's smooth reference line), then paint, then objects.
+   For each junction, when the lanes of its roads are done: its connections, lane to lane.
+6. **Check:** disagreements, "nothing there", and what is still open. Never locked.
 
-1. Bounding box.
-2. Exact boundary.
-3. Travel paths. The tool splits them into roads and junction spots, and this gives the list of parts.
+The user can stop after any box and still has a valid, partly labeled map.
 
-For each road:
-
-4. Reference line.
-5. Lanes: how many, where the number changes, their edges and types (driving, shoulder, curb).
-6. Lane markings.
-7. Objects and signs.
-
-For each junction, when the lanes of its roads are done:
-
-8. Connections, lane to lane.
-
-*Proposal for stage 1, a simple road:* steps 1 to 6. Step 7 is optional, and step 8 does not occur.
+*Proposal for stage 1, a simple road:* all boxes; no junction occurs, and objects are optional.
 
 ## 5. One road at a time, or one step everywhere?
 
 *Claude's view:* it supports Sean's approach (Q017). In OpenDRIVE each road holds its own reference line, lanes, markings, objects and signals, so a finished road is a complete, usable piece, and a partly labeled area still makes sense.
 
-**Weakest point:** where two roads meet. A new road has to start exactly where its neighbor ends (7.1), and linked lanes have to fit (8.2). Finished one at a time, the second road may not match the first. Remedy to test: the shared end points are fixed in step 3, and each new road starts with the lanes its neighbor has there. Stage 2, a simple intersection, would show whether that is enough.
+**Weakest point:** where two roads meet. A new road has to start exactly where its neighbor ends (7.1), and linked lanes have to fit (8.2). Finished one at a time, the second road may not match the first. Remedy to test: the shared end points are fixed in step 4, and each new road starts with the lanes its neighbor has there. Stage 2, a simple intersection, would show whether that is enough.
 
 The free choice also has a use of its own: doing the markings of all roads in one go may be quicker for a trained user. With locks by need, it cannot break anything, since only open steps can be picked.
 
-## 6. From rough travel areas to smooth reference lines (for the Think session)
+## 6. From rough travel areas to smooth reference lines
 
 *Sean's idea (Q020, D019):* find the rough things first, and let the smooth reference line come last:
 
@@ -98,14 +99,29 @@ The free choice also has a use of its own: doing the markings of all roads in on
 - A driven path is not the reference line itself: that usually runs in the center of the road (7.1), and cars drive beside it.
 - **To keep the first version simple:** the user sketches the rough travel areas and paths by hand, in the same form the simulation would later produce. Then the simulation can replace the sketch without a change to the interface.
 
-Open for the session: what the user draws first (edges of the travel area, or a path with a width); how a one-lane and a two-lane area are told apart; which Path library functions exist for step 3 (not checked).
+**From the Think session (D021, D022):**
+
+- **Several vehicle types** are simulated, from short to long wheelbase, and in some places buses and large trucks.
+- **The spread of many drives has several causes:** different destinations, different vehicles, different drivers. The drives are grouped by entrance and exit first, and by points between them where that helps; only then does the spread say something about uncertainty.
+- **Where paint could not be driven,** in Sean's experience: near junctions, where stripes extend too far; turn lanes painted with too tight a curve; work zones. It is worse for buses and large trucks.
+- **The simulation needs to know where the pavement and the islands are.** That is why box 2 asks for it.
+- **The Carnegie Mellon paper of 2010** (Seo and others, IROS 2010; most of its six pages read) finds the aisles of a lot from one aerial picture. Its only vehicle check is that an aisle is about as wide as a parking spot; turns are not checked. Ideas may be borrowed, not the approach.
+
+**What exists already, from reading, nothing run:**
+
+- **Path library:** `fcn_Path_branchingPointOfPaths` finds where paths split; `fcn_Path_calculateDecisionPoint` does it from the average path and the spread of many drives per route.
+- **VDClass, `Functions/Parking`** (written by Sean, October 2026): given a start pose, a goal pose and one turn shape, `fcn_VD_parkingCalcEntryArcExitPaths` returns a straight, a turn and a straight that join them. Negative distances mean backing up. It needs no simulation in a loop, so many pairs of poses can be tried.
+  - *What it does not do:* a word search of that folder found no check for obstacles, curbs or islands.
+  - *Vehicle types:* the turn shape is an input, so each vehicle type would need its own. The examples use one car with a 2.7 m wheelbase.
+  - *Smallest useful test (W023):* one turn from a Reber aisle into a stall, for a car and for a bus shape, checked against the lot's edge.
+
+Open: how a one-lane and a two-lane area are told apart.
 
 ## Plan
 
-1. More questions to Sean, in small groups.
-2. A Think session.
-3. Mock-ups, 5 to 10, all showing the same task, so that they can be compared.
-4. Refine a few, then build.
+1. Done: questions, the Think session, and nine mock-up pictures.
+2. Sean picks two or three layouts (Q023); they are made clickable.
+3. Refine, then build one.
 
 ## Tests for the user
 
@@ -117,6 +133,7 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, Claude: results of the Think session in sections 2, 4 and 6 (D021, D022); the steps are now the flowchart; what exists in the Path library and VDClass. Mock-ups made, in their own file.
 - 2026-12-31, Claude: sections 2, 3 and 6 corrected after Sean's note that markings are suggestions, not requirements (D020).
 - 2026-12-31, Claude: Q019 to Q021 answered (D019); section 6 added.
 - 2026-12-31, Claude: first version, from Sean's message and answers of the morning (Q013 to Q018) and from reading the standard.

@@ -9,6 +9,7 @@ This folder keeps, for the long term, the images the repo's documentation uses: 
 - `solidSingleYellowLaneMarkings.png` and alike: one picture per kind of lane marking. Only the README shows them. They are not to scale; `script_demo_HandTrace_laneMarkings` draws its own.
 - `TestTrack.png`: the picture at the top of the README.
 - `DemoExplanation_<topic>_lastPanel.png`: the last panel of each demo, for its explanation file in `Documents/`.
+- `interfaceMockups_<F or V number>_<what>.png`: the mock-ups of the guided interface, for `Documents/Documentation_HandTrace_interfaceMockups.md`.
 
 ## What does not go here
 

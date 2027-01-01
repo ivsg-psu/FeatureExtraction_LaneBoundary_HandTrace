@@ -123,7 +123,9 @@ Vehicle automation, perception, path planning, and task management functions, al
 
 * The sources allowed here are all "non-vehicle" map sources, such as aerial pictures. They represent what a vehicle might have available before it enters an environment.
 * Objects that are clearly semi-static, such as parked vehicles, are left out on purpose, even if they appear in the picture.
-* Painted markings are labeled where they are, even where a vehicle could not follow them. They are strong suggestions of where vehicles drive, not requirements: markings are sometimes in error, or not feasible for vehicle motion. So vehicle paths are never forced onto the markings.
+* Painted markings are labeled where they are, even where a vehicle could not follow them. They are strong suggestions of where vehicles drive, not requirements: markings are sometimes in error, or not feasible for vehicle motion. So vehicle paths are never forced onto the markings. Where a marking cannot be followed by some vehicles, such as buses or large trucks, the label can say for which vehicle types (see [Vehicle Types](#vehicle-types)).
+* Work zones are labeled, although they change: with their dates, or as a separate layer. Even an outdated work zone is useful as an example, and for testing vehicles at the test track.
+* "Nothing there" is a label too. Each item is in one of four states: not looked at yet; looked, and there is none; present; or cannot be seen (for example, hidden by a tree).
 
 ### What the Code Does Today
 
@@ -143,13 +145,18 @@ None of this section is built yet; it is the plan.
 
 **First, one simple, working interface from start to end.** It has to guide the user clearly, simply and quickly through a series of labeling steps, without the user getting lost in a huge number of details, and yet give the details when they are needed. Several layouts will be mocked up and compared before one is built.
 
-**The steps** follow the general design flow of the HD map specification [ASAM OpenDRIVE](https://www.asam.net/fileadmin/Standards/OpenDRIVE/ASAM_OpenDRIVE_BS_V1-7-0.html). In order:
+**The steps** form a short flowchart that the user works through. They follow the general design flow of the HD map specification [ASAM OpenDRIVE](https://www.asam.net/fileadmin/Standards/OpenDRIVE/ASAM_OpenDRIVE_BS_V1-7-0.html), and they start from how vehicles use the area, not from its paint: students who started with the paint got caught up in labeling and lost sight of how vehicles travel. In order:
 
-1. A bounding box that contains the area. It makes later searches quick.
-2. A polytope around the area, which is more exact. After a search, it shows the exact boundary of the labeled elements.
-3. The common or likely travel paths through the area. They are used to define the reference lines of the next step, the graph of how the network is connected, and where junctions likely start and end. The Path library has some tools for this.
-4. The reference lines of roads and lanes, as smooth geometric shapes: straight lines, arcs, spirals, cubic curves, and so on.
-5. Further steps, still to be defined.
+1. Outline the area. A bounding box makes later searches quick; a polytope, which is more exact, shows the exact boundary of the labeled elements after a search.
+2. Mark where vehicles come in and go out, and where they can, or cannot, go. The user chooses which of the two is easier to draw.
+3. Find the common or likely travel paths through the area. They give the graph of how the network is connected, and where junctions likely start and end. The Path library has some tools for this.
+4. Split the paths into roads and junctions.
+5. For each road: its lanes, then its paint, then its objects. The road's reference line is a smooth geometric shape: straight lines, arcs, spirals, cubic curves, and so on.
+6. Check the result: disagreements, items with nothing there, and items still open.
+
+The user can stop after any step and still have a valid, partly labeled map.
+
+Small helpers inside the steps take over repeated clicking, such as filling a row of parking stalls from the first one. The user can always go back and correct what a helper made.
 
 **The users.** Most users will be trained lab members who label many areas. The target is a new student: if the interface works for a student who has never labeled a map, many students can take part at once.
 
@@ -168,6 +175,19 @@ None of this section is built yet; it is the plan.
 * image processing that finds regions similar to the one the user clicked;
 * simple models of vehicle motion that tell apart areas with one, two, three or more lanes;
 * linking the labels to OpenStreetMap (OSM) and aerial LIDAR data.
+
+#### Vehicle Types
+
+Whether a path, a turn or a painted line can be driven depends on the vehicle. US road design has a standard set of "design vehicles" for this. Examples, as listed in the [Iowa DOT design manual, section 6A-2](https://ia.iowadot.gov/design/dmanual/06a-02.pdf) (from the 2011 AASHTO Green Book):
+
+| Design vehicle | Minimum turning radius, at the center of the vehicle |
+|---|---|
+| Passenger car | 21 ft |
+| School bus | 35 ft |
+| Single-unit truck (SU-30) | 38 ft |
+| Large semitrailer (WB-67) | 41 ft |
+
+The radius alone is not enough for a semitrailer: its trailer also cuts the corner, which has to be simulated.
 
 <a href="#featureextraction_laneboundary_handtrace">Back to top</a>
 

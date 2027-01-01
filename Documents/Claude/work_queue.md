@@ -1,5 +1,5 @@
-# Work queue: HandTrace   (updated 2026-12-31)
-Next IDs: Q023 · S001 · W023 · D021 · T002 · B009 · L002 · R001
+# Work queue: HandTrace   (updated 2027-01-01)
+Next IDs: Q024 · S001 · W024 · D023 · T002 · B009 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -16,7 +16,7 @@ Next IDs: Q023 · S001 · W023 · D021 · T002 · B009 · L002 · R001
 - **GetUserInputPath**: the library that takes the user's clicks and draws the traces.
 
 ## Priorities
-*As of: 2026-12-31 08:26*
+*As of: 2027-01-01 01:33*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
 ### #1 A guided interface that works from start to end
@@ -25,16 +25,17 @@ Next IDs: Q023 · S001 · W023 · D021 · T002 · B009 · L002 · R001
 - **Goal:** G3
 - **What:** One simple interface that leads the user from the bounding box to the lane markings of a simple road.
 - **Why:** The menus hide the order of work, need repeated clicking, and let a user skip important steps (D016).
-- **How:** Questions to Sean, then a Think session, then 5 to 10 mock-ups of the same task, then build. Automation later, unless it is extremely easy.
-- **Then:** Sean picks and refines a few mock-ups.
+- **How:** A flowchart of six boxes (D022). Nine mock-up pictures are done; two or three layouts become clickable, then one is built. Automation later, unless it is extremely easy.
+- **Then:** One or two students try the clickable versions, if Sean agrees.
 - **Next by:** Sean
-- **Next:** Answer Q022; then the Think session. No mock-up and no build before it.
-- **Sean's part:** Heavy: questions, the Think session, choosing among the mock-ups
+- **Next:** Look at Documents/Documentation_HandTrace_interfaceMockups.md and answer Q023.
+- **Sean's part:** Heavy: choosing among the mock-ups, trying the clickable ones
 - **Can start:** now
-- **Waits on:** Sean's answer to Q022
-- **As of:** 2026-12-31 08:33
+- **Waits on:** Sean's answer to Q023
+- **As of:** 2027-01-01 01:33
 - **W-items:**
-  - W021 (Claude, waiting): 5 to 10 mock-ups of the layout, all showing the same task; Resumes when: the Think session is held
+  - W021 (Claude, waiting): the two or three layouts Sean picks can be clicked through, with the made-up place; Resumes when: Q023 is answered
+  - W023 (Claude, later): a small test shows whether VDClass' parking code gives drivable turns into one Reber stall, for a car and a bus shape, without crossing the lot's edge (design file, section 6)
   - W022 (Claude, waiting): the Kit's request REQ__Kit_W115: Sean has said what works poorly in each tool, one tool at a time, and what is to be built. The menus are answered (D016); Resumes when: the new interface is chosen, since it may replace the tools
   - W017 (Claude, waiting): tracing one more line of the same kind takes no menu, and the first takes one click; Resumes when: the layout is chosen
   - W020 (Claude, later): the tool proposes lines from the picture and the standard's sizes, so that the test track and the parking lot can be completed
@@ -80,7 +81,7 @@ Next IDs: Q023 · S001 · W023 · D021 · T002 · B009 · L002 · R001
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - **Q009**, its open half (the installer half was answered yes, D011): May Claude update CLAUDE.md, so that the project's rules match the repaired code? The proposed lines are in the chat of 2026-12-30. (A) Yes. (B) Not now.
-- **Q022**: What comes next for the guided interface? (A) The Think session: from rough travel areas to smooth reference lines, and what that means for the layout (Documents/Documentation_HandTrace_guidedLabeling.md, section 6). (B) More questions from Claude first.
+- **Q023**: Which two or three of the six layouts in Documents/Documentation_HandTrace_interfaceMockups.md should become clickable? (A) F5, only the current box is open, and F4, one row per road (Claude's suggestion: one for students, one for trained users). (B) Others: Sean names them (F1 flowchart at the side, F2 line across the top, F3 flowchart as home page, F6 progress on the map).
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -106,6 +107,7 @@ Next IDs: Q023 · S001 · W023 · D021 · T002 · B009 · L002 · R001
 - **Kept as they are, by choice, for the release notes:** `directedPathTwoWay` entries are drawn like one-way paths, since the drawing library has no two-way type. Two old wishes stay in the main demo's TO-DO: a way to compare maps, and a complete list of lane markings (USA: W018; EU: not started).
 
 ## Finished (newest first)
+- 2027-01-01 The Think session on the guided interface, held 2026-12-31 to 2027-01-01 (D021, D022; Q022 answered A), and W021's first half: nine mock-up pictures.
 - 2026-12-30 T001: Sean ran the demos and the live map (10:06 PM). Done from it the same evening: demo 1 draws 23 US markings to scale from the federal standard, each from above and from the road (`fcn_HandTrace_standardMarkings`, with a test); demo 2 says that both places are only started; demo 3 is off the menu. Tracing is too clunky: W017. Q011 answered (D014, D015): the clean install (W016) comes just before the next release.
 - 2026-12-30 GPSClass: Sean's run of the installer picked it up through the new DebugTools; Utilities now holds GPSClass_v2026_12_27.
 - 2026-12-30 W013: tested with the newest libraries, installed by the real installer (D012): 155 of 155 parts, as before; DebugTools' release check on a copy, 155 of 155 sections, one warning (W016). The main demo's notes are cut into README.md, "Release notes".
