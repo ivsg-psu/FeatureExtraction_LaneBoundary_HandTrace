@@ -4,7 +4,8 @@
 
 ## Review now
 
-- T002c, below: lanes, shoulders, paint and "Check" of the same road.
+- T002d, below: moving the map, and finishing the same road.
+- The wizards, under "Plan": their order, and a first trial.
 
 ## 1. What it is
 
@@ -17,7 +18,7 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 ## 2. The window
 
 - **Top line:** what just happened, or what to do now, on yellow. Every press of a button gets an answer here.
-- **Map** (left): satellite picture. Drag moves it and the wheel zooms, also while drawing. MATLAB's own map toolbar is off, since a click on it would also count as a click on the map. The points of the current step are white circles, larger while they can be moved.
+- **Map** (left): satellite picture. Drag moves it and the wheel zooms, also while drawing; a movement of 4 pixels or less is a click. The tool moves the map itself, without MATLAB's own dragging, which did not work in Sean's window. MATLAB's own map toolbar is off, since a click on it would also count as a click on the map. The points of the current step are white circles, larger while they can be moved.
 - **Line below the map:** zoom buttons, the zoom level with the size of a pixel and whether it is enough for paint, the place of the mouse, when the labels were last saved, "Undo", and "Save and close".
 - **Task** (right): the step being worked on: its question, a count of what it holds, its tools, and the answer buttons. The tool in use is orange.
 - **Rows** (bottom): one row for the area, one that opens a step for all roads at once, then one per road and junction. They scroll in both directions.
@@ -44,7 +45,9 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 **Lanes** are entered in feet and saved in meters. Every change shows on the map at once: the center line is thick, the borders are thin and solid (dashed lines are only ever dashed paint), and the shoulders are see-through green strips (Q027). The strips show in every step; the word "shoulder" is written beside them in "Lanes" and "Check". In the file, they are the widths `ShoulderLeft` and `ShoulderRight` of the road's lanes.
 
-**Paint:** each line has its number and name on the map and in a list. "?" marks a guess of the tool, until "Done". A line chosen in the list lights up on the map, and its kind can be changed there. Double lines are drawn wider than real, so that they are seen as double.
+**Paint:** each line has its number and name on the map and in a list. "?" marks a guess of the tool, until "Done". A line chosen in the list lights up on the map, and its kind can be changed there. Paint is drawn in its real size on the ground, at every zoom: stripes 6 inches wide, the two of a double line 6 inches apart, broken lines 10 ft long with 30 ft gaps, as `fcn_HandTrace_standardMarkings` lists them. A line one pixel wide along each stripe keeps it in sight when the map is zoomed out. The dashes show the kind of line; they are not yet the real dashes (W028).
+
+![Paint in its real size, on a copy of Sean's labels](../Images/GUIdesign_labelArea_realSizePaint.png)
 
 ![Each painted line with its name; the double yellow line is chosen in the list](../Images/GUIdesign_labelArea_namedPaint.png)
 
@@ -71,7 +74,7 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 ## Plan
 
-1. Sean tries it (T002c).
+1. Sean tries it (T002d).
 2. Fix what gets in the way.
 3. Next places, in Sean's order (README.md): a simple intersection, the test track, the Reber parking lot.
 4. Candidates for the next helpers: lines found in the picture (see below), and the row of stalls.
@@ -79,9 +82,48 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 **Finding the lines in the picture looks possible.** Averaged along 40 m of this road, the brightness across it shows a clear peak at each of the three painted lines, at both zooms. So the tool could move a guessed line onto the real paint. Seen on one straight road with good paint only; worn paint, shade and curves are not tried.
 
+### The wizards (Sean, 2027-01-01, D025)
+
+Each one proposes; the user accepts or corrects, and a guess stays marked "?" until then. Proposed order, since each uses the result of the one before (the order is Claude's, Q030):
+
+1. **Pavement** (W026): the user clicks it, and the selection spreads over the picture to similar color.
+2. **Paint** (W024): with the direction of the pavement known, lines are found across the road, with color, and whether solid or broken. What is saved is the real paint, with the real start and end of each dash (W028).
+3. **Lanes and shoulders** (W026, W024): lanes from the paint and the paved width; shoulders from the outer line to the edge of the pavement.
+4. **Going on along the road** (W027): the same in steps, in each direction, each step approved by the user; it stops at a junction, or when the fit gets poor.
+5. **Poles** (W029): only as a trial. They are thin, and seen from above mostly by their shadows.
+
+**A first trial of the pavement click,** on the picture of the test track's road at zoom 20 (`claudeRun_wizardTwoClicks.m` in Claude's scratch folder). Distance in hue and saturation, as Sean proposed, with the radius taken from the spread of the color around the click:
+
+![One click finds one lane; a click in each lane finds the whole pavement](../Images/wizardTrial_pavementClicks.png)
+
+- One click fills its own lane, from the yellow line to the edge of the pavement, across the white line and a pole's shadow. The yellow line stops it, so each side needs a click.
+- Five places were tried in each lane, in all 25 pairs. At least 98% of the pavement was found each time.
+- **It failed for one of the ten clicks:** the radius came out about ten times too large, and the selection covered the grass too. The limit needed on the radius is not built yet.
+- The found pavement ends 4.11 m left and 3.88 m right of the center line. Sean's shoulders end at 4.11 m on both sides.
+- The two yellow stripes show as two peaks about 0.30 m apart; the standard's drawing has 0.305 m. A pixel is 0.11 m.
+
+Weakest point: one straight road, good paint, one picture. Gravel, concrete, shade and worn paint are not tried.
+
+**OpenDRIVE can hold the real paint.** Besides repeated patterns, version 1.7 has `<explicit>` road marks (section 9.6.2), for "irregular road markings that cannot be described by repetitive line patterns": single pieces, each with its own start and length. The standard says to use them for measured data.
+
 ## Tests for the user
 
-### T002c: lanes, shoulders and named paint
+### T002d: moving the map, and finishing the road
+
+Why Sean: Claude cannot use a real mouse in the hidden tests. Code has checked the steps, the numbers, saving, and how far the map moves for a given movement of the mouse, in every mode.
+
+In MATLAB, in the repo's folder:
+
+```
+fcn_HandTrace_labelArea
+```
+
+1. Press on the map and drag: does the map follow the mouse, smoothly enough to work with? With no tool, with "Place a point", and with "Move a point" (beside the circles).
+2. Does a plain click still place a point where expected?
+3. Is the double yellow line right, close up and far out?
+4. Finish the road: "Objects", "Check", "Save and close". What is still tedious?
+
+### T002c (done in part, replaced by T002d)
 
 Why Sean: Claude cannot use a real mouse in the hidden tests, nor judge how the texts feel. Code has checked the steps, the numbers, saving, and the map's lines, also on a copy of Sean's labels.
 
@@ -106,6 +148,9 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, T002c (Sean, 8:16 PM), stopped at "Objects", since the map could not be moved. In Sean's words (the part on real paint and wizards is in D025):
+  1. "Pan is still not working. Sean cannot figure out how to move the image (his attempt is to click and drag on the map). This is a major flaw because Sean cannot finish this labeling without that capability." Repaired as B015: the tool now moves the map itself.
+  2. "The double yellow line in the middle has a spacing between the lines that is not fixed with zoom. [...] It should be a fixed (geometric) distance." Repaired as B016: all paint is drawn in its real size on the ground.
 - 2027-01-01, Sean, 4:31 AM: "how are shoulders designated? [...] Since they have no markings, how can a user glance at the road copy and see where the shoulders edges area?" Answer: only in the lanes step, until then. Q027 A (Sean): a green strip, in every step.
 - 2027-01-01, T002b (Sean, 4:13 AM), from step 4 to "Check", with one road. In Sean's words:
   1. "Step 4 works now, Road 1 row appeared."

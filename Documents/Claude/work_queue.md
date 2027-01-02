@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2027-01-01)
-Next IDs: Q029 · S001 · W026 · D025 · T003 · B015 · L002 · R001
+Next IDs: Q031 · S001 · W030 · D026 · T003 · B017 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -27,17 +27,21 @@ Next IDs: Q029 · S001 · W026 · D025 · T003 · B015 · L002 · R001
 - **What:** One simple interface that leads the user from the bounding box to the lane markings of a simple road.
 - **Why:** The menus hide the order of work, need repeated clicking, and let a user skip important steps (D016).
 - **How:** Layout F4 as a working tool, `fcn_HandTrace_labelArea`, tried on one real place after another (D023, D024). F5 later, as a second view.
-- **Then:** The next place in Sean's ordered list of seven (README.md, "The areas"; D017): a simple intersection on or near the test track. Not before T002c is done on the simple road. Claude's suggestion: where the test track's entrance road meets the public road; the tool must first split paths where they part. (This answers Q028.)
+- **Then:** The next place in Sean's ordered list of seven (README.md, "The areas"; D017): a simple intersection on or near the test track. Not before T002d is done on the simple road. Claude's suggestion: where the test track's entrance road meets the public road; the tool must first split paths where they part. (This answers Q028.)
 - **Next by:** Sean
-- **Next:** T002c, in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+- **Next:** T002d, in Documents/Documentation_HandTrace_GUIdesign_labelArea.md; and Q030.
 - **Sean's part:** Heavy: trying the tool on real places
 - **Can start:** now
-- **Waits on:** Sean's findings from T002c
-- **As of:** 2027-01-01 04:25
+- **Waits on:** Sean's findings from T002d, and Q030 for the wizards
+- **As of:** 2027-01-01 20:30
 - **W-items:**
-  - T002c (Sean): lanes with shoulders, named paint, and "Save and close", on the road beside the test track
-  - W021 (Claude, waiting): the first version of fcn_HandTrace_labelArea works in a person's hands on the road beside the test track; Resumes when: T002c is done
-  - W024 (Claude, ready): a button moves the guessed paint onto the paint in the picture, for all roads at once; tested on the road beside the test track
+  - T002d (Sean): moving the map by dragging, the double yellow line, and finishing the road beside the test track
+  - W021 (Claude, waiting): the first version of fcn_HandTrace_labelArea works in a person's hands on the road beside the test track; Resumes when: T002d is done
+  - W026 (Claude, waiting): wizard: clicks on the pavement find the paved region and its edges, and from them the shoulders (D025). A first trial found at least 98% of the pavement with one click per lane; one click of ten leaked; Resumes when: Q030 is answered
+  - W024 (Claude, ready): wizard: the painted lines are found in the picture, with their kind, and the lanes from them; guessed lines move onto the real paint, for all roads at once (D025); tested on the road beside the test track
+  - W028 (Claude, later): broken lines are saved as the real dashes, each with its start and end, not as the standard's pattern (D025; OpenDRIVE: explicit road marks)
+  - W027 (Claude, later): wizard: a finished piece of road goes on in each direction, step by step, as the user approves, until a junction or a poor fit (D025)
+  - W029 (Claude, later): a small test shows whether poles can be found in the picture (D025)
   - W025 (Claude, later): a helper fills a row of parking stalls from the first one; after it, stalls found in the picture (Sean: RANSAC or Hough transform, D023)
   - W023 (Claude, later): a small test shows whether VDClass' parking code gives drivable turns into one Reber stall, for a car and a bus shape, without crossing the lot's edge (design file, section 6)
   - W022 (Claude, waiting): the Kit's request REQ__Kit_W115: Sean has said what works poorly in each tool, one tool at a time, and what is to be built. The menus are answered (D016); Resumes when: the new interface is chosen, since it may replace the tools
@@ -85,10 +89,11 @@ Next IDs: Q029 · S001 · W026 · D025 · T003 · B015 · L002 · R001
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - **Q009**, its open half (the installer half was answered yes, D011): May Claude update CLAUDE.md, so that the project's rules match the repaired code? The proposed lines are in the chat of 2026-12-30. (A) Yes. (B) Not now.
+- **Q030**: May Claude start building the wizards of fcn_HandTrace_labelArea now, the pavement click first (W026), then paint and lanes (W024)? (A) Yes, pavement first. (B) After Sean has tried moving the map (T002d).
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- **T002c**: lanes with shoulders, named paint, and "Save and close", on the road beside the test track with `fcn_HandTrace_labelArea`; steps and what to judge are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+- **T002d**: moving the map by dragging, the double yellow line, and finishing the road beside the test track with `fcn_HandTrace_labelArea`; steps and what to judge are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
@@ -110,6 +115,8 @@ Next IDs: Q029 · S001 · W026 · D025 · T003 · B015 · L002 · R001
 - **Kept as they are, by choice, for the release notes:** `directedPathTwoWay` entries are drawn like one-way paths, since the drawing library has no two-way type. Two old wishes stay in the main demo's TO-DO: a way to compare maps, and a complete list of lane markings (USA: W018; EU: not started).
 
 ## Finished (newest first)
+- 2027-01-01 B015: the map could not be moved by dragging (Sean, T002c, "a major flaw"). The tool used MATLAB's own dragging; why that fails in Sean's window is not known. Fix: the tool moves the map itself, from the press, movement and release that the window reports; the release alone is enough. Guard: test case 20019, in four modes. With a real mouse: T002d. B012's fix was not enough.
+- 2027-01-01 B016: the two stripes of a double yellow line came closer together when zooming in (Sean, T002c). Cause: widths, gap and dashes were set in pixels of the screen. Fix: all paint is drawn in its real size. Guard: test case 20020.
 - 2027-01-01 Shoulders show as green strips in every step (Q027 A). Guard: test case 20016. Sean, 4:36 AM: "Yes, clear", from the picture in the chat only; to be seen in the tool (T002c).
 - 2027-01-01 B014: a filled area ("can go", "cannot go") drawn counterclockwise was, for MATLAB, everything on Earth outside it (found by a test while adding the strips; how it looked in a visible window was not seen). Fix: the points are put in clockwise order for drawing; the saved points stay as drawn. Guard: test case 20016.
 - 2027-01-01 T002b (Sean, 4:13 AM): the first real road labeled from start to end. Sean's nine points, in the design file's Change log, are done: lanes in feet, shoulders, changes shown at once, solid thin borders, named paint, "Save and close". Guard: test cases 20015 to 20018.

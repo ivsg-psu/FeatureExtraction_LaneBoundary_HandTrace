@@ -208,3 +208,18 @@ The labeling tool is built in one MATLAB window.  ← Q024
 It is tried first on the public road beside the test track.  ← Q025
 Why: not given; both were Claude's recommendation.
 Affects: W021, fcn_HandTrace_labelArea.
+
+## D025 · 2027-01-01 20:16 ET · Sean Brennan (in this repo's own chat)
+Labels follow the real paint, not the standard. Wizard tools are wanted now.  ← T002c In Sean's words:
+
+> * An issue that Sean can see coming: when labeling a striped road, a question arises: should the label follow the paint (this would be Sean's choice), or should the label follow the standard? For example, in a dashed white lane, the dashes are supposed to be 10 ft long, 30 ft spacing between. But they might be 12 ft long, 20 ft between, and irregular. The labeling tool seems like it should find the ACTUAL markings, not the idealized. Unfortunately, ASAM OpenDrive seems to only save the idealized version, not where the true markings start/stop. So in a sense, this labeling tool would be more accurate representation than the OpenDrive version.
+> * Several wizard tools would be very helpful already at this point, including:
+>    * Automatic identification of paved region, guided by user clicks (e.g., the user clicks on pavement, and the selection is allowed to "spread" across image for pixels that have a given similarity. Suggest spread be based on HSV space, particularly the HS coordinate radius to whatever was clicked. The wizard should select a suggested radius based on what it observes as HS likely radius, based on click area.
+>    * Automatic identification of the pavement markings: double yellows, solid whites, etc.
+>    * Automatic identification of likely lane locations based on pavement markings and paved width.
+>    * Automatic fitting of likely shoulder widths, based on vegetation.
+>    * Possible automatic ID of poles?
+>    * Once a section is fitted, a wizard tool could automatically extend the road in each direction as approved by user, until a junction is hit or fitting no longer works (line styles change, image quality degrades fit, etc.). User might guide this by approving, incrementally, the wizard's results.
+
+Why: as quoted. Found by Claude afterwards: OpenDRIVE 1.7 can hold real markings, as `<explicit>` road marks (section 9.6.2).
+Affects: W024, W026 to W029, Documents/Documentation_HandTrace_GUIdesign_labelArea.md.

@@ -60,6 +60,8 @@ function [windowHandle, tool] = fcn_HandTrace_labelArea(options)
 %        tool.Click(latLon)            clicks points on the map, N x 2
 %        tool.Finish()                 ends the line
 %        tool.Drag(fromLatLon, toLatLon)  moves a point of a label
+%        tool.Mouse(action, pixel)     'down', 'move' or 'up' at [x y] in the
+%                                      window, in pixels from its lower left
 %        tool.Undo()                   undoes the last change
 %        tool.Labels()                 gives the labels as they are now
 %
@@ -98,6 +100,9 @@ function [windowHandle, tool] = fcn_HandTrace_labelArea(options)
 % - after Sean's second use: lanes in feet, with shoulders, and shown at once;
 %   % thin solid borders; each painted line has its name; the map can be moved
 %   % while moving points; "Save and close"
+% - after Sean's third use: the tool moves the map itself when it is dragged;
+%   % paint is drawn in its real size, so a double line keeps its spacing at
+%   % every zoom
 
 % TO-DO:
 %
@@ -246,6 +251,7 @@ tool.Set = @(tag,value) fcn_INTERNAL_setField(windowHandle,tag,value);
 tool.Click = @(latLon) fcn_INTERNAL_clicks(windowHandle,latLon);
 tool.Finish = @() fcn_INTERNAL_finishShape(windowHandle);
 tool.Drag = @(fromLatLon,toLatLon) fcn_INTERNAL_movePoint(windowHandle,fcn_INTERNAL_findPoint(windowHandle,fromLatLon),toLatLon);
+tool.Mouse = @(action,pixel) fcn_INTERNAL_mouse(windowHandle,action,pixel);
 tool.Undo = @() fcn_INTERNAL_undo(windowHandle);
 tool.Labels = @() windowHandle.UserData.Labels;
 
@@ -405,7 +411,7 @@ state.Map.LatitudeLabel.String = ''; state.Map.LongitudeLabel.String = '';
 state.Map.LatitudeAxis.TickLabels = {}; state.Map.LongitudeAxis.TickLabels = {};  % more room for the map
 state.Map.Grid = 'off';
 hold(state.Map,'on');
-state.Map.Interactions = [panInteraction zoomInteraction];
+state.Map.Interactions = zoomInteraction;   % the wheel; dragging: fcn_INTERNAL_dragMap
 
 state.TaskPanel = uipanel(mainGrid,'BorderType','line','BackgroundColor',[1 0.97 0.90]);
 state.TaskPanel.Layout.Row = 2; state.TaskPanel.Layout.Column = 2;
@@ -418,11 +424,11 @@ windowHandle.UserData = state;
 
 % What the mouse is doing is kept apart from the rest. A press on a button also
 % is a press on the window: if both wrote UserData, one could undo the other.
-setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[],'Down',[]));
+setappdata(windowHandle,'mouse',fcn_INTERNAL_idleMouse);
 windowHandle.Interruptible = 'off';
-windowHandle.WindowButtonDownFcn = @(~,~) fcn_INTERNAL_mouseDown(windowHandle);
-windowHandle.WindowButtonMotionFcn = @(~,~) fcn_INTERNAL_mouseMove(windowHandle);
-windowHandle.WindowButtonUpFcn = @(~,~) fcn_INTERNAL_mouseUp(windowHandle);
+windowHandle.WindowButtonDownFcn = @(~,~) fcn_INTERNAL_mouseDown(windowHandle,windowHandle.CurrentPoint);
+windowHandle.WindowButtonMotionFcn = @(~,~) fcn_INTERNAL_mouseMove(windowHandle,windowHandle.CurrentPoint);
+windowHandle.WindowButtonUpFcn = @(~,~) fcn_INTERNAL_mouseUp(windowHandle,windowHandle.CurrentPoint);
 windowHandle.WindowKeyPressFcn = @(~,event) fcn_INTERNAL_key(windowHandle,event);
 
 % A moment after the wheel stops, the zoom is settled (fcn_INTERNAL_settleZoom)
@@ -1030,38 +1036,64 @@ function fcn_INTERNAL_stopTool(windowHandle)
 state = windowHandle.UserData;
 state.Mode = ''; state.Points = zeros(0,2);
 windowHandle.UserData = state;
-setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[],'Down',[]));
+setappdata(windowHandle,'mouse',fcn_INTERNAL_idleMouse);
 fcn_INTERNAL_markTool(windowHandle,'');
-fcn_INTERNAL_holdMap(windowHandle,false);
 delete(findall(state.Map,'Tag','drawing'));
 windowHandle.Pointer = 'arrow';
 end % Ends fcn_INTERNAL_stopTool
 
-%% fcn_INTERNAL_holdMap
-function fcn_INTERNAL_holdMap(windowHandle, isHeld)
-% Dragging moves the map, except while the mouse is on a point that can be
-% dragged itself. Set only when it changes.
-if isequal(getappdata(windowHandle,'mapIsHeld'),isHeld)
+%% fcn_INTERNAL_idleMouse
+function mouse = fcn_INTERNAL_idleMouse
+% No button is pressed. Down: where the map was pressed, in pixels; Center: the
+% middle of the map then; Press: the same place, while a tool is in use; Drag:
+% the point of a label that is being moved.
+mouse = struct('Press',[],'Drag',[],'Down',[],'Center',[],'IsDragging',false,'Pointer','arrow');
+end % Ends fcn_INTERNAL_idleMouse
+
+%% fcn_INTERNAL_dragMap
+function isDragging = fcn_INTERNAL_dragMap(windowHandle, pixel)
+% Moves the map with the mouse, so that the place that was pressed stays under
+% it. True while the map is dragged. MATLAB's own dragging is not used: it did
+% not work in Sean's window, and cannot be tested without a person.
+mouse = getappdata(windowHandle,'mouse');
+isDragging = ~isempty(mouse.Down) && isempty(mouse.Drag) && (mouse.IsDragging || norm(pixel-mouse.Down)>4);
+if ~isDragging
     return
 end
-setappdata(windowHandle,'mapIsHeld',isHeld);
-mapAxes = windowHandle.UserData.Map;
-if isHeld
-    mapAxes.Interactions = zoomInteraction;
-else
-    mapAxes.Interactions = [panInteraction zoomInteraction];
+if ~mouse.IsDragging
+    mouse.IsDragging = true;
+    mouse.Pointer = windowHandle.Pointer;
+    setappdata(windowHandle,'mouse',mouse);
+    windowHandle.Pointer = 'fleur';
 end
-end % Ends fcn_INTERNAL_holdMap
+% The map is a Mercator map: even in longitude, and in asinh(tan(latitude))
+mapAxes = windowHandle.UserData.Map;
+place = getpixelposition(mapAxes,true);
+moved = (pixel-mouse.Down)./place(3:4);
+longitude = mouse.Center(2)-moved(1)*diff(mapAxes.LongitudeLimits);
+height = asinh(tand(mouse.Center(1)))-moved(2)*diff(asinh(tand(mapAxes.LatitudeLimits)));
+mapAxes.MapCenter = [atand(sinh(height)) longitude];
+end % Ends fcn_INTERNAL_dragMap
+
+%% fcn_INTERNAL_mouse
+function fcn_INTERNAL_mouse(windowHandle, action, pixel)
+% What the mouse reports to the window, for tests
+switch action
+    case 'down', fcn_INTERNAL_mouseDown(windowHandle,pixel);
+    case 'move', fcn_INTERNAL_mouseMove(windowHandle,pixel);
+    case 'up',   fcn_INTERNAL_mouseUp(windowHandle,pixel);
+end
+end % Ends fcn_INTERNAL_mouse
 
 %% fcn_INTERNAL_mouseDown
-function fcn_INTERNAL_mouseDown(windowHandle)
+function fcn_INTERNAL_mouseDown(windowHandle, pixel)
 state = windowHandle.UserData;
 place = getpixelposition(state.Map,true);
-pixel = windowHandle.CurrentPoint;
 isOnMap = all(pixel>=place(1:2)) && all(pixel<=place(1:2)+place(3:4));
-mouse = struct('Press',[],'Drag',[],'Down',[]);
+mouse = fcn_INTERNAL_idleMouse;
 if isOnMap
     mouse.Down = pixel;
+    mouse.Center = state.Map.MapCenter;
 end
 if isOnMap && ~isempty(state.Mode)
     mouse.Press = pixel;
@@ -1073,18 +1105,18 @@ setappdata(windowHandle,'mouse',mouse);
 end % Ends fcn_INTERNAL_mouseDown
 
 %% fcn_INTERNAL_mouseMove
-function fcn_INTERNAL_mouseMove(windowHandle)
-% Shows where the next line, or the moved point, would be
+function fcn_INTERNAL_mouseMove(windowHandle, pixel)
+% Moves the map while it is dragged; otherwise shows where the next line, or
+% the moved point, would be
 state = windowHandle.UserData;
 mouse = getappdata(windowHandle,'mouse');
+if fcn_INTERNAL_dragMap(windowHandle,pixel)
+    return
+end
 if strcmp(state.Mode,'draw') && ~isempty(state.Points)
     fcn_INTERNAL_showDrawing(windowHandle,[state.Points; state.Map.CurrentPoint(1,1:2)]);
-elseif strcmp(state.Mode,'correct')
-    if ~isempty(mouse.Drag)
-        fcn_INTERNAL_showDrawing(windowHandle,state.Map.CurrentPoint(1,1:2));
-    elseif isempty(mouse.Down)
-        fcn_INTERNAL_holdMap(windowHandle,~isempty(fcn_INTERNAL_findPoint(windowHandle,state.Map.CurrentPoint(1,1:2))));
-    end
+elseif strcmp(state.Mode,'correct') && ~isempty(mouse.Drag)
+    fcn_INTERNAL_showDrawing(windowHandle,state.Map.CurrentPoint(1,1:2));
 end
 fcn_INTERNAL_showZoom(windowHandle);
 fcn_INTERNAL_zoomChanged(windowHandle);
@@ -1093,18 +1125,21 @@ state.Place.Text = sprintf('Mouse at %.6f, %.6f',latLon);
 end % Ends fcn_INTERNAL_mouseMove
 
 %% fcn_INTERNAL_mouseUp
-function fcn_INTERNAL_mouseUp(windowHandle)
+function fcn_INTERNAL_mouseUp(windowHandle, pixel)
 % A click is a press and release at one place; otherwise the map was dragged
 state = windowHandle.UserData;
+isDragged = fcn_INTERNAL_dragMap(windowHandle,pixel);   % also when no movement was reported
 mouse = getappdata(windowHandle,'mouse');
-setappdata(windowHandle,'mouse',struct('Press',[],'Drag',[],'Down',[]));
-if ~isempty(mouse.Down) && isempty(mouse.Drag) && norm(windowHandle.CurrentPoint-mouse.Down)>4 && strcmp(state.Current.Step,'Paint')
-    fcn_INTERNAL_showMap(windowHandle);   % the map was moved: put the names of the lines in view
+setappdata(windowHandle,'mouse',fcn_INTERNAL_idleMouse);
+if isDragged
+    windowHandle.Pointer = mouse.Pointer;
+    fcn_INTERNAL_showMap(windowHandle);   % puts the names of the lines in view
+    return
 end
 if isempty(mouse.Press)
     return
 end
-hasMoved = norm(windowHandle.CurrentPoint-mouse.Press)>4;
+hasMoved = norm(pixel-mouse.Press)>4;
 latLon = state.Map.CurrentPoint(1,1:2);
 if strcmp(state.Mode,'correct')
     if hasMoved && ~isempty(mouse.Drag)
@@ -1770,17 +1805,9 @@ for ith_road = 1:numel(labels.Road)
         if isequal(state.Chosen,[ith_road ith_item])
             fcn_INTERNAL_drawLine(item.LatLon,[0.1 0.9 1],11,'-',0.6);  % chosen in the list
         end
-        [paintColor, lineStyle, isDouble] = fcn_INTERNAL_paintLook(item.Type,state.Markings);
-        if strcmp(current.Step,'Lanes')
-            fcn_INTERNAL_drawLine(item.LatLon,paintColor,1.5,lineStyle,0.35);  % faint: the borders matter now
-        elseif isDouble
-            % Two lines: a wide one with a dark gap along its middle. Wider than
-            % real, so that it is seen as double at any zoom.
-            fcn_INTERNAL_drawLine(item.LatLon,paintColor,6,lineStyle);
-            fcn_INTERNAL_drawLine(item.LatLon,[0.15 0.15 0.15],2,'-');
-        else
-            fcn_INTERNAL_drawLine(item.LatLon,paintColor,2.5,lineStyle);
-        end
+        opacity = 1;
+        if strcmp(current.Step,'Lanes'), opacity = 0.35; end   % faint: the borders matter now
+        fcn_INTERNAL_drawPaint(item.LatLon,fcn_INTERNAL_paintLook(item.Type,state.Markings),opacity);
     end
     for ith_item = 1:numel(road.Objects.Items)
         item = road.Objects.Items(ith_item);
@@ -1859,6 +1886,39 @@ end
         geoplot(mapAxes,latLon(:,1),latLon(:,2),lineStyle,'Color',[lineColor opacity],'LineWidth',lineWidth,'Tag','label','HitTest','off');
     end % Ends fcn_INTERNAL_drawLine
 
+    function fcn_INTERNAL_drawPaint(latLon, look, opacity)
+        % Paint in its real size on the ground. A thin line along it, always one
+        % pixel wide or so, keeps it in sight when the map is zoomed out.
+        latLon = latLon([true; any(diff(latLon,1,1)~=0,2)],:);
+        if size(latLon,1)<2, return, end
+        origin = latLon(1,:);
+        points = fcn_INTERNAL_toMeters(latLon,origin);
+        along = [0; cumsum(vecnorm(diff(points,1,1),2,2))];
+        for ith_stripe = 1:numel(look.Offsets)
+            starts = 0; ends = along(end);
+            if look.IsBroken(ith_stripe)
+                starts = (0:look.Piece+look.Gap:along(end))';
+                ends = min(starts+look.Piece,along(end));
+            end
+            outlines = cell(numel(starts),1); middles = outlines;
+            for ith_piece = 1:numel(starts)
+                places = [starts(ith_piece); along(along>starts(ith_piece) & along<ends(ith_piece)); ends(ith_piece)];
+                if places(end)-places(1)<0.01, continue, end
+                piece = interp1(along,points,places);
+                leftSide = fcn_INTERNAL_shift(piece,look.Offsets(ith_stripe)-look.Width/2);
+                rightSide = fcn_INTERNAL_shift(piece,look.Offsets(ith_stripe)+look.Width/2);
+                outlines{ith_piece} = [leftSide; flipud(rightSide); leftSide(1,:); NaN NaN];   % clockwise, as MATLAB wants it
+                middles{ith_piece} = [(leftSide+rightSide)/2; NaN NaN];
+            end
+            outline = vertcat(outlines{:}); middle = vertcat(middles{:});
+            toLatLon = @(eastNorth) origin+[eastNorth(:,2)/111320, eastNorth(:,1)/(111320*cosd(origin(1)))];
+            outline = toLatLon(outline(1:end-1,:));
+            geoplot(mapAxes,geopolyshape(outline(:,1),outline(:,2)),'FaceColor',look.Color,'FaceAlpha',opacity,'EdgeColor','none', ...
+                'Tag','label','DisplayName','paint','HitTest','off');
+            fcn_INTERNAL_drawLine(toLatLon(middle(1:end-1,:)),look.Color,1,'-',opacity);
+        end
+    end % Ends fcn_INTERNAL_drawPaint
+
     function fcn_INTERNAL_drawPoints(latLon, faceColor, markerSize)
         if nargin<3, markerSize = 8; end
         geoplot(mapAxes,latLon(:,1),latLon(:,2),'o','MarkerSize',markerSize,'MarkerFaceColor',faceColor,'MarkerEdgeColor',[0 0 0],'Tag','label','HitTest','off');
@@ -1918,15 +1978,39 @@ end
 end % Ends fcn_INTERNAL_showMap
 
 %% fcn_INTERNAL_paintLook
-function [paintColor, lineStyle, isDouble] = fcn_INTERNAL_paintLook(type, markings)
-% Color and dashes of a kind of paint, from the list of standard markings, and
-% whether it is two lines side by side
-isDouble = startsWith(type,'Double') || strcmp(type,'Solid and broken yellow') || strcmp(type,'Left-turn lane, both ways');
-paintColor = [0.6 0.6 1]; lineStyle = ':';   % "Cannot see", and kinds not in the list
+function look = fcn_INTERNAL_paintLook(type, markings)
+% How a kind of paint is drawn, in meters, from the list of standard markings:
+% color, width of a stripe, the offsets of its stripes to the right of the
+% label, which of them are broken, and the painted length and gap of those
+foot = 0.3048;
+look = struct('Color',[0.6 0.6 1],'Width',0.5*foot,'Offsets',0,'IsBroken',false,'Piece',10*foot,'Gap',30*foot);  % kinds not in the list
 which = find(strcmp({markings.Name},type),1);
-if ~isempty(which)
-    paintColor = markings(which).Color;
-    lineStyle = '-';
-    if isfinite(markings(which).SegmentFeet), lineStyle = '--'; end
+if isempty(which)
+    return
+end
+look.Color = markings(which).Color;
+look.Width = markings(which).WidthInches/12*foot;
+if isfinite(markings(which).SegmentFeet)
+    look.IsBroken = true;
+    look.Piece = markings(which).SegmentFeet*foot;
+    look.Gap = markings(which).GapFeet*foot;
+end
+isSolidAndBroken = any(strcmp(type,{'Solid and broken yellow','Left-turn lane, both ways'}));
+if startsWith(type,'Double') || isSolidAndBroken
+    look.Offsets = [-1 1]*look.Width;   % one stripe width between the two stripes
+    look.IsBroken = look.IsBroken & [~isSolidAndBroken true];
 end
 end % Ends fcn_INTERNAL_paintLook
+
+%% fcn_INTERNAL_shift
+function shifted = fcn_INTERNAL_shift(points, offset)
+% A line moved sideways, to its right, in the unit of its points. At a bend it
+% moves farther, so that the two lines stay the same distance apart.
+directions = diff(points,1,1);
+directions = directions./max(vecnorm(directions,2,2),eps);
+toTheRight = [directions(:,2) -directions(:,1)];
+before = toTheRight([1 1:end],:);
+middle = before+toTheRight([1:end end],:);
+middle = middle./max(vecnorm(middle,2,2),eps);
+shifted = points+offset*middle./max(sum(middle.*before,2),0.5);  % at most twice as far, at a sharp bend
+end % Ends fcn_INTERNAL_shift

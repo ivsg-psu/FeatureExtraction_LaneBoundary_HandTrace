@@ -523,8 +523,81 @@ assert(abs(get(findall(windowHandle,'Tag','laneWidth'),'Value')-9.84)<1e-9);
 assert(get(findall(windowHandle,'Tag','shoulderLeft'),'Value')==0);
 delete(windowHandle); delete(labelFile);
 
-%% TEST case: wrong inputs are errors, and leave no window behind
+%% TEST case: dragging moves the map, in every mode, and is never a click
 figNum = 20019;
+titleString = sprintf('TEST case: dragging moves the map, in every mode, and is never a click');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+state = windowHandle.UserData;
+place = getpixelposition(state.Map,true);
+middle = place(1:2)+place(3:4)/2;
+labels = tool.Labels();
+tools = {'','objectPoint','correct','removeLabel'};   % no tool, drawing, moving points, removing
+for ith_tool = 1:numel(tools)
+    if strcmp(tools{ith_tool},'correct'), tool.Open('Road','Lanes',1); else, tool.Open('Road','Objects',1); end
+    if ~isempty(tools{ith_tool}), tool.Press(tools{ith_tool}); end
+    state.Map.MapCenter = [40.9 -77.9];   % away from all labels
+    west = state.Map.LongitudeLimits; south = state.Map.LatitudeLimits;
+    % 100 pixels to the right and 50 up: the map shows more of the west and south
+    tool.Mouse('down',middle); tool.Mouse('move',middle+[40 20]); tool.Mouse('move',middle+[100 50]);
+    assert(strcmp(windowHandle.Pointer,'fleur'));
+    tool.Mouse('up',middle+[100 50]);
+    assert(~strcmp(windowHandle.Pointer,'fleur'));
+    assert(max(abs(state.Map.LongitudeLimits-west+100/place(3)*diff(west)))<1e-3*diff(west),'%s',tools{ith_tool});
+    assert(max(abs(state.Map.LatitudeLimits-south+50/place(4)*diff(south)))<1e-3*diff(south),'%s',tools{ith_tool});
+    assert(isequal(tool.Labels(),labels) && isempty(windowHandle.UserData.Points));
+    % Moving the mouse without a button moves nothing
+    center = state.Map.MapCenter;
+    tool.Mouse('move',middle);
+    assert(isequal(state.Map.MapCenter,center));
+    % Without any movement reported, the release alone moves the map
+    tool.Mouse('down',middle); tool.Mouse('up',middle+[-100 -50]);
+    assert(max(abs(state.Map.MapCenter-[40.9 -77.9]))<1e-7);
+end
+
+% A hand that shakes by 2 pixels clicks; it does not drag
+tool.Open('Road','Objects',1); tool.Press('objectPoint');
+center = state.Map.MapCenter;
+tool.Mouse('down',middle); tool.Mouse('move',middle+[2 0]); tool.Mouse('up',middle+[2 0]);
+assert(isequal(state.Map.MapCenter,center));
+after = tool.Labels();
+numObjects = @(labels) sum(arrayfun(@(road) numel(road.Objects.Items),labels.Road));
+assert(numObjects(after)==numObjects(labels)+1);
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: paint is drawn in its real size
+figNum = 20020;
+titleString = sprintf('TEST case: paint is drawn in its real size');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+tool.Open('Road','Paint',2);
+tool.Set('paintType','Double solid yellow');
+tool.Press('drawPaint'); tool.Click([40.8630 -77.8370; 40.8620 -77.8370]); tool.Finish();   % 111 m, to the south
+state = windowHandle.UserData;
+metersEast = 111320*cosd(40.863);
+stripes = findall(state.Map,'Type','polygon','DisplayName','paint');
+assert(numel(stripes)==2);                                       % two stripes
+areas = arrayfun(@(stripe) area(stripe.ShapeData),stripes);
+assert(all(abs(areas-111.3*0.1524)<0.2));                        % each 6 inches wide
+middles = findall(state.Map,'Type','line','Tag','label','LineWidth',1);
+apart = abs(middles(1).LongitudeData(1)-middles(2).LongitudeData(1))*metersEast;
+assert(abs(apart-0.3048)<1e-3);                                  % 12 inches from middle to middle, a gap of 6
+
+% One solid and one broken stripe: 10 ft painted, 30 ft gap
+tool.Undo();
+tool.Set('paintType','Solid and broken yellow');
+tool.Press('drawPaint'); tool.Click([40.8630 -77.8370; 40.8620 -77.8370]); tool.Finish();
+areas = sort(arrayfun(@(stripe) area(stripe.ShapeData),findall(state.Map,'Type','polygon','DisplayName','paint')));
+assert(numel(areas)==2 && abs(areas(2)-111.3*0.1524)<0.2);
+assert(abs(areas(1)-(9*3.048+min(3.048,111.32-9*12.192))*0.1524)<0.2);
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: wrong inputs are errors, and leave no window behind
+figNum = 20021;
 titleString = sprintf('TEST case: wrong inputs are errors, and leave no window behind');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 
