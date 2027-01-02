@@ -234,3 +234,27 @@ Objects get sub-categories, fences first, with a field to type anything else; th
 The attached list of fence types is in `fcn_HandTrace_objectKinds`. Changing the tool's file that evening: "Yes, all closed".  ← Q031
 Why: as quoted.
 Affects: W026, W030, fcn_HandTrace_labelArea, Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+
+## D027 · 2027-01-02 08:47 ET · Sean Brennan (in this repo's own chat)
+Each wizard fills named boxes, and says when. The labeling is drawn as a flowchart, with the wizards beside it, for review.  ← T002e In Sean's words:
+
+> Sean's thinking: each wizard should be clearly seeking to enter all values for specific steps or specific values for specific entry boxes. And their entries need to be very clear, namely - at what point does the wizard transfer its output into the boxes? Sean's assumption on this fine pavement selection box is that it would automatically fill in something here - would this be the shoulder width? Not at all clear.
+>
+> It almost seems like the find pavement would be most useful in the panel 2 to define the entire paved surface. This would enable the following:
+>
+> * estimate the pavement not as an irregular boundary, but as polytope that is simplified (even rectangular) that skips over vehicles that may be in the image
+> * estimate this polytope of pavement as the CAN go here value
+> * estimate an approximate pavement center line
+> * estimate the number of lanes that would fit side-by-side in that pavement width
+> * estimate, for the lanes, the number of markings that would be needed and where they would likely fall
+>
+> If a tool existed to search/find for markings, it would be used here for transverse locations, type, and coloring, and even station start/end for each marking. Use this to generate an independent estimate of lane structure. If a nearby labeling of the same road exists, use this for an independent estimate of lane structure.
+>
+> * if independent estimates agree with feasible lane sizes from pavement step, estimate the probable in/out/where values, paths, and start/end of roads, paths, and even the lanes and paint.
+>
+> The objects are most difficult. Sean has noticed that it is possible to ID poles by their shadows, which might even approximate their height and thus type. This would be a different wizard.
+>
+> The above discussion suggests that we should probably think about the road labeling process as a flowchart. And then next to that flowchart, very clearly define the possibilities of wizards that can take data out of the flowchart or input data into the flowchart as side processes.
+
+Why: as quoted; after "Find pavement" it was "very unclear what to do next".
+Affects: W024, W027, W029, W031, W032, Documents/Documentation_HandTrace_wizardFlowchart.md.

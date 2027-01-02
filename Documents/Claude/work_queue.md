@@ -1,5 +1,5 @@
-# Work queue: HandTrace   (updated 2027-01-01)
-Next IDs: Q035 · S001 · W031 · D027 · T003 · B019 · L002 · R001
+# Work queue: HandTrace   (updated 2027-01-02)
+Next IDs: Q038 · S001 · W033 · D028 · T003 · B020 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -27,21 +27,22 @@ Next IDs: Q035 · S001 · W031 · D027 · T003 · B019 · L002 · R001
 - **What:** One simple interface that leads the user from the bounding box to the lane markings of a simple road.
 - **Why:** The menus hide the order of work, need repeated clicking, and let a user skip important steps (D016).
 - **How:** Layout F4 as a working tool, `fcn_HandTrace_labelArea`, tried on one real place after another (D023, D024). F5 later, as a second view.
-- **Then:** The next place in Sean's ordered list of seven (README.md, "The areas"; D017): a simple intersection on or near the test track. Not before T002e is done on the simple road. Claude's suggestion: where the test track's entrance road meets the public road; the tool must first split paths where they part. (This answers Q028.)
+- **Then:** The next place in Sean's ordered list of seven (README.md, "The areas"; D017): a simple intersection on or near the test track. Not before the simple road works in Sean's hands. Claude's suggestion: where the test track's entrance road meets the public road; the tool must first split paths where they part. (This answers Q028.)
 - **Next by:** Sean
-- **Next:** T002e, in Documents/Documentation_HandTrace_GUIdesign_labelArea.md; and Q032.
+- **Next:** Review Documents/Documentation_HandTrace_wizardFlowchart.md (Q036, Q037); Q035 for the repair of B019.
 - **Sean's part:** Heavy: trying the tool on real places
 - **Can start:** now
-- **Waits on:** Sean's findings from T002e, and Q032
-- **As of:** 2027-01-01 22:29
+- **Waits on:** Q035, Q036, Q037
+- **As of:** 2027-01-02 08:53
 - **W-items:**
-  - T002e (Sean): the pavement wizard, fences and kinds of poles, on the road beside the test track
-  - W021 (Claude, waiting): the first version of fcn_HandTrace_labelArea works in a person's hands on the road beside the test track; Resumes when: T002e is done
+  - W021 (Claude, waiting): the first version of fcn_HandTrace_labelArea works in a person's hands on the road beside the test track; Resumes when: Q035 is answered (B019)
+  - W031 (Claude, waiting): every wizard shows a card (what it fills, each box now and proposed) and one button "Fill in these boxes"; the pavement wizard moves to step 2 and fills "CAN go here" as a simple shape that skips vehicles (D027); Resumes when: Q036 and Q037 are answered
+  - W032 (Claude, later): wizards for the ways in and out, the paths and all five lane boxes; a whole road is proposed only when the estimates from width, paint and a nearby road agree (D027)
   - W030 (Claude, later): each kind of fence and pole says how strongly it returns LIDAR, and how bad a crash is, from sources that can be cited (D026)
   - W024 (Claude, ready): wizard: the painted lines are found in the picture, with their kind, and the lanes from them; guessed lines move onto the real paint, for all roads at once (D025); tested on the road beside the test track
   - W028 (Claude, later): broken lines are saved as the real dashes, each with its start and end, not as the standard's pattern (D025; OpenDRIVE: explicit road marks)
   - W027 (Claude, later): wizard: a finished piece of road goes on in each direction, step by step, as the user approves, until a junction or a poor fit (D025)
-  - W029 (Claude, later): a small test shows whether poles can be found in the picture (D025)
+  - W029 (Claude, later): a small test shows whether poles can be found by their shadows, and their height and kind from the shadow's length, on the 12 poles Sean placed (D025, D027)
   - W025 (Claude, later): a helper fills a row of parking stalls from the first one; after it, stalls found in the picture (Sean: RANSAC or Hough transform, D023)
   - W023 (Claude, later): a small test shows whether VDClass' parking code gives drivable turns into one Reber stall, for a car and a bus shape, without crossing the lot's edge (design file, section 6)
   - W022 (Claude, waiting): the Kit's request REQ__Kit_W115: Sean has said what works poorly in each tool, one tool at a time, and what is to be built. The menus are answered (D016); Resumes when: the new interface is chosen, since it may replace the tools
@@ -89,15 +90,17 @@ Next IDs: Q035 · S001 · W031 · D027 · T003 · B019 · L002 · R001
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
 - **Q009**, its open half (the installer half was answered yes, D011): May Claude update CLAUDE.md, so that the project's rules match the repaired code? The proposed lines are in the chat of 2026-12-30. (A) Yes. (B) Not now.
-- **Q032**: When should Claude start the next wizard, which finds the painted lines in the picture (W024)? It is built in a file of its own. (A) Now. (B) After Sean has tried the pavement wizard (T002e).
+- **Q035**: May Claude put the repair of B019 (an object's kind counts at once) into Functions/fcn_HandTrace_labelArea.m? The tool's window and that file must be closed in MATLAB. (A) Yes, all closed. (B) Not yet.
+- **Q036**: The pavement goes on past the outline of the area. What should the pavement wizard do there? (A) Cut it at the outline, and say so. (B) Ask each time whether the outline should grow. (C) Keep all of it.
+- **Q037**: May Claude build the wizards in the order of Documents/Documentation_HandTrace_wizardFlowchart.md, "Plan": pavement in step 2 first, then painted lines, then paths and lanes? It replaces Q032. (A) Yes, in that order. (B) The painted lines first. (C) Change the flowchart first.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- **T002e**: the pavement wizard, fences and kinds of poles, with `fcn_HandTrace_labelArea`; steps and what to judge are in Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+- (none until B019 is repaired)
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- (none open)
+- **B019** (Sean, 2027-01-02 08:47): in "Objects", a pole is chosen in the list and its kind changed to telephone or utility pole, but the list still says "Pole, kind not known". Expected: the list shows the new kind. Cause: the kind is saved only by a press of "Chosen ones: this kind", and nothing says so; Sean's file holds no kind for any of the 12 poles. Repair, tested in a copy (all cases of the tool's test pass): a kind picked in the lists counts at once for the chosen ones, the lists show the kind of what is chosen, and a line above them says whose kind it is; the same in "Paint". Not in the repo yet: Q035. To apply: `editKindNow(true)` in Project_HandTrace\scratch.
 
 ## Rules learned (to place into the kit)
 *`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
@@ -115,6 +118,7 @@ Next IDs: Q035 · S001 · W031 · D027 · T003 · B019 · L002 · R001
 - **Kept as they are, by choice, for the release notes:** `directedPathTwoWay` entries are drawn like one-way paths, since the drawing library has no two-way type. Two old wishes stay in the main demo's TO-DO: a way to compare maps, and a complete list of lane markings (USA: W018; EU: not started).
 
 ## Finished (newest first)
+- 2027-01-02 T002e (Sean, 8:47 AM): "The find pavement option seems to work", "the highlight looks good, but then what?"; it was unclear what the wizard fills in. From it: D027, W031, W032 and the flowchart. Objects: B019. Fences and the double yellow line were not mentioned. Q032 is replaced by Q037.
 - 2027-01-01 B017: after a second outline, the steps "In, out, where", "Paths" and "Roads" kept their green checks (Sean, 10:46 PM: "When drawing a new area, green checks should not be on unfinished items."). Cause: only a new path marked the step after it. Fix: a new outline, arrow or path marks the steps that depend on it "check again", and each says what to add. Guard: test case 20023.
 - 2027-01-01 B018: work was lost. "Roads" took "Done" although the two new paths had no road; the tool then opened Road 1, and the center line drawn there for the new area replaced Road 1's own (10:53 PM; found in Sean's file while repairing B017). Fix: "Done" is refused while a path has no road; a center line drawn elsewhere never replaces a road's; after "Roads", the first road that is not done opens. Guard: test case 20023. Sean's file was repaired with Sean's yes (Q034 A): Road 1's line came back from the double yellow line made from it, and the new line is Road 2. The file as it was: `Project_HandTrace\backups\2027_01_01_labels_beforeRepair\`.
 - 2027-01-01 W026: clicks on the pavement find the paved region, its edges and the shoulders (`fcn_HandTrace_findPavement`, `fcn_HandTrace_pavementEdges`). Measured on one road only; the numbers are in the design file. In Sean's hands: T002e.
