@@ -376,11 +376,11 @@ assert(contains(state.Zoom.Text,'Zoom level 19.0'));
 
 % The wheel stops at 19.6: shown as it is, and not called sharp
 state.Map.ZoomLevel = 19.6;
-pause(0.8);
+fcn_INTERNAL_waitFor(@() contains(state.Zoom.Text,'Zoom level 19.6'));
 assert(contains(state.Zoom.Text,'Zoom level 19.6') && contains(state.Zoom.Text,'zoom in to 20'));
 % It stops just below 20, where the map still has the old picture: goes to 20
 state.Map.ZoomLevel = 19.96;
-pause(0.8);
+fcn_INTERNAL_waitFor(@() state.Map.ZoomLevel>=20);
 assert(state.Map.ZoomLevel>=20 && state.Map.ZoomLevel<20.01);
 assert(contains(state.Zoom.Text,'Zoom level 20.0') && contains(state.Zoom.Text,'sharp enough'));
 % From in between, the buttons go to whole levels
@@ -728,8 +728,70 @@ tool.Open('Road','Lanes',0);
 assert(isempty(findall(windowHandle,'Tag','findPavement')));
 delete(windowHandle); delete(labelFile);
 
-%% TEST case: wrong inputs are errors, and leave no window behind
+%% TEST case: a new outline takes the green checks off the steps after it
 figNum = 20023;
+titleString = sprintf('TEST case: a new outline takes the green checks off the steps after it');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+areaAnswers = @() struct2cell(structfun(@(step) step.Answer,getfield(tool.Labels(),'Area'),'UniformOutput',false))';
+boxText = @(tag) get(findall(windowHandle,'Tag',tag),'Text');
+assert(isequal(areaAnswers(),{'present','present','present','present'}));
+
+% A second piece of the map: only the roads that are done stay done
+tool.Open('Area','Outline',1);
+tool.Press('drawOutline');
+tool.Click([40.8610 -77.8370; 40.8615 -77.8370; 40.8615 -77.8360; 40.8610 -77.8360]); tool.Finish();
+assert(isequal(areaAnswers(),{'started','checkAgain','checkAgain','checkAgain'}));
+assert(startsWith(boxText('box_Area_1_InOut'),'!') && startsWith(boxText('box_Area_1_Split'),'!'));
+assert(startsWith(boxText('box_Road_1_Lanes'),char(10003)));
+
+% Step by step, each says what to add; nothing is locked on the way
+state = windowHandle.UserData;
+tool.Press('answerDone');
+assert(contains(state.Message.Text,'arrows'));
+tool.Press('drawIn'); tool.Click([40.8610 -77.8365; 40.8611 -77.8365]);
+tool.Press('answerDone');
+assert(contains(state.Message.Text,'paths'));
+assert(isequal(areaAnswers(),{'present','present','checkAgain','checkAgain'}));
+tool.Press('drawPath'); tool.Click([40.8610 -77.8365; 40.8615 -77.8365]); tool.Finish();
+tool.Press('answerDone');
+tool.Press('answerDone');                                      % refused: the new path has no road
+assert(contains(state.Message.Text,'1 path(s) have no road') && isequal(areaAnswers(),{'present','present','present','checkAgain'}));
+tool.Press('roadsFromPaths'); tool.Press('answerDone');
+assert(isequal(areaAnswers(),{'present','present','present','present'}));
+current = getfield(windowHandle.UserData,'Current');
+assert(strcmp(current.Step,'Lanes') && current.Index==3);      % the new road, not the first one
+
+% A center line drawn somewhere else never replaces the one of the road; a longer
+% one along the same road does
+before = tool.Labels();
+tool.Press('drawCenterline'); tool.Click([40.8617 -77.8365; 40.8625 -77.8365]); tool.Finish();
+assert(isequal(tool.Labels(),before) && contains(state.Message.Text,'another road'));
+tool.Press('drawCenterline'); tool.Click([40.8610 -77.83651; 40.8625 -77.83651]); tool.Finish();
+after = tool.Labels();
+assert(isequal(after.Road(3).Lanes.Items(1).LatLon(2,:),[40.8625 -77.83651]));
+
+% What is on the screen, as an outline, does the same; undo brings the checks back
+tool.Open('Area','Outline',1);
+tool.Press('useScreen');
+assert(isequal(areaAnswers(),{'started','checkAgain','checkAgain','checkAgain'}));
+tool.Undo();
+assert(isequal(areaAnswers(),{'present','present','present','present'}));
+
+% Labels saved before this rule, with an outline just added
+labels = tool.Labels();
+labels.Area.Outline.Answer = 'started';
+delete(windowHandle);
+save(labelFile,'labels');
+[windowHandle, tool] = fcn_HandTrace_labelArea(LabelFile=labelFile, Visible='off');
+labels = tool.Labels();
+assert(strcmp(labels.Area.Paths.Answer,'checkAgain'));
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: wrong inputs are errors, and leave no window behind
+figNum = 20024;
 titleString = sprintf('TEST case: wrong inputs are errors, and leave no window behind');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 
@@ -873,3 +935,14 @@ centerLine = [southNorth(1)+2e-5 longitude; southNorth(2)-2e-5 longitude];
         end
     end % Ends fcn_INTERNAL_paint
 end % Ends fcn_INTERNAL_madeUpRoad
+
+
+%% fcn_INTERNAL_waitFor
+function fcn_INTERNAL_waitFor(condition)
+% Waits until this is true: usually less than a second, and at most 6 s on a busy
+% computer. The test then checks it.
+started = tic;
+while ~condition() && toc(started)<6
+    pause(0.05);
+end
+end % Ends fcn_INTERNAL_waitFor

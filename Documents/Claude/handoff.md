@@ -1,6 +1,6 @@
-# Handoff — 2027-01-01 22:29 ET
+# Handoff — 2027-01-01 23:02 ET
 Was doing: W021, the guided labeling interface. Sean chose layout F4 (D023), in one MATLAB window (D024): fcn_HandTrace_labelArea; its design is Documents/Documentation_HandTrace_GUIdesign_labelArea.md. Sean labeled the first road from start to end (T002b); Sean's nine points are done and pass their hidden tests. Real mouse clicks and drags are only testable by a person.
-Files touched (uncommitted): none of Claude's after the last commit (see git log). Data/Labels/ holds Sean's own labels: read a copy, never write there. In Data/, a session file made on 2026-12-30 (40.79379134N_..._21.000.mat) is not Claude's and is left uncommitted.
+Files touched (uncommitted): none of Claude's after the last commit (see git log). Data/Labels/ holds Sean's own labels: read a copy, never write there without Sean's yes (given once, Q034, to put back a lost center line). In Data/, a session file made on 2026-12-30 (40.79379134N_..._21.000.mat) is not Claude's and is left uncommitted.
 Running now: nothing
 Next step: Sean runs T002e (the pavement wizard in "Lanes"; fences and kinds of poles in "Objects"). Dragging the map works in Sean's hands. The next wizard finds the painted lines (W024), when Q032 is answered; build it as a function of its own, and reuse the picture fcn_HandTrace_findPavement gives back (small tiles: for a large area, readBasemapImage silently gives zoom 19, 1 m to the side; and the owners' names are printed into each picture). Labels follow the real paint, not the standard. After the simple road, the order of places is README.md, "The areas" (stage 2: a simple intersection).
 Open questions: Q032 (when to start the paint wizard), Q009 (CLAUDE.md, needs Sean's yes in this chat)

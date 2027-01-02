@@ -109,6 +109,7 @@ function [windowHandle, tool] = fcn_HandTrace_labelArea(options)
 % - after Sean finished the first road: objects have kinds, such as the types
 %   % of fences and poles, or any text; clicks on the pavement find its edges
 %   % and the shoulders
+% - a new outline, arrow or path takes the green check off the steps after it
 
 % TO-DO:
 %
@@ -222,6 +223,9 @@ if isfile(labelFile)
         error('HandTrace:labelArea:badFile', 'This file holds no labels of this tool: %s', labelFile);
     end
     labels = fileContent.labels;
+    if strcmp(labels.Area.Outline.Answer,'started')
+        labels = fcn_INTERNAL_areaGrew(labels,'Outline');
+    end
 end
 
 % Everything the window has to remember is in its UserData
@@ -639,6 +643,10 @@ state.Chosen = zeros(0,2);
 windowHandle.UserData = state;
 fcn_INTERNAL_stopTool(windowHandle);
 fcn_INTERNAL_message(windowHandle,'');
+if strcmp(kind,'Area') && ~strcmp(stepName,'Check') && strcmp(state.Labels.Area.(stepName).Answer,'checkAgain')
+    what = struct('Outline','the outline','InOut','its arrows for in and out','Paths','its paths','Split','its road');
+    fcn_INTERNAL_message(windowHandle,sprintf('Something was added before this step: add %s, then press Done.',what.(stepName)));
+end
 fcn_INTERNAL_showTask(windowHandle);
 fcn_INTERNAL_showRows(windowHandle);
 fcn_INTERNAL_showMap(windowHandle);
@@ -1501,6 +1509,12 @@ switch state.Draw.Type
         labels.Junction(end+1,1) = junction;
         labels.Area.Split.Answer = 'started';
     case 'Center line'
+        oldLine = labels.Road(current.Index).Lanes.Items(1).LatLon;
+        if fcn_INTERNAL_isElsewhere(points,oldLine)
+            fcn_INTERNAL_stopTool(windowHandle);
+            fcn_INTERNAL_message(windowHandle,sprintf('That is another road: %s keeps its line. Add the new road in step 4, Roads.',labels.Road(current.Index).Name));
+            return
+        end
         item.Settings = labels.Road(current.Index).Lanes.Items(1).Settings;
         labels.Road(current.Index).Lanes.Items(1) = item;   % the edges of the pavement stay
         labels = fcn_INTERNAL_lanesChanged(labels,current.Index);
@@ -1513,8 +1527,8 @@ switch state.Draw.Type
         step.Items(end+1,1) = item;
         step.Answer = 'started';
         labels = fcn_INTERNAL_setStep(labels,current,index,step);
-        if strcmp(current.Step,'Paths') && ~strcmp(labels.Area.Split.Answer,'notLooked')
-            labels.Area.Split.Answer = 'checkAgain';  % the new path may need a road
+        if strcmp(current.Kind,'Area') && ~any(strcmp(item.Type,{'Can go','Cannot go'}))
+            labels = fcn_INTERNAL_areaGrew(labels,current.Step);
         end
 end
 fcn_INTERNAL_change(windowHandle,labels);
@@ -1602,6 +1616,19 @@ for ith_junction = 1:numel(labels.Junction)
 end
 end % Ends fcn_INTERNAL_lanesChanged
 
+%% fcn_INTERNAL_areaGrew
+function labels = fcn_INTERNAL_areaGrew(labels, stepName)
+% A new outline needs its own arrows, paths and roads; a new arrow may need a
+% path, and a new path a road. So those steps are not finished any more: they
+% lose their green check. The roads that are done stay done.
+laterSteps = struct('Outline',{{'InOut','Paths','Split'}},'InOut',{{'Paths'}},'Paths',{{'Split'}});
+for laterStep = laterSteps.(stepName)
+    if ~any(strcmp(labels.Area.(laterStep{1}).Answer,{'notLooked','started'}))
+        labels.Area.(laterStep{1}).Answer = 'checkAgain';
+    end
+end
+end % Ends fcn_INTERNAL_areaGrew
+
 %% fcn_INTERNAL_change
 function fcn_INTERNAL_change(windowHandle, labels)
 % Every change goes through here: remember the old labels, save, show
@@ -1677,6 +1704,7 @@ item = fcn_INTERNAL_newItem(state,'Outline',corners,'hand');
 item.Settings.FromScreen = true;
 labels.Area.Outline.Items(end+1,1) = item;
 labels.Area.Outline.Answer = 'started';
+labels = fcn_INTERNAL_areaGrew(labels,'Outline');
 fcn_INTERNAL_change(windowHandle,labels);
 end % Ends fcn_INTERNAL_useScreen
 
@@ -1797,6 +1825,14 @@ for ith_index = current.Index
         fcn_INTERNAL_message(windowHandle,'There are labels in this step. Remove them first, or choose "Done".');
         return
     end
+    numWithoutRoad = 0;
+    if strcmp(current.Step,'Split')
+        numWithoutRoad = fcn_INTERNAL_pathsWithoutRoad(labels);
+    end
+    if numWithoutRoad>0
+        fcn_INTERNAL_message(windowHandle,sprintf('%.0f path(s) have no road yet. Press "Make the roads from the paths", then Done.',numWithoutRoad));
+        return
+    end
     step.Answer = answer;
     for ith_item = 1:numel(step.Items)
         step.Items(ith_item).Checked = true;
@@ -1810,7 +1846,9 @@ switch current.Step
     case 'Outline', fcn_INTERNAL_openBox(windowHandle,'Area','InOut',1);
     case 'InOut',   fcn_INTERNAL_openBox(windowHandle,'Area','Paths',1);
     case 'Paths',   fcn_INTERNAL_openBox(windowHandle,'Area','Split',1);
-    case 'Split',   fcn_INTERNAL_openBox(windowHandle,'Road','Lanes',1);
+    case 'Split'
+        isDone = arrayfun(@(road) strcmp(road.Lanes.Answer,'present'),labels.Road);
+        fcn_INTERNAL_openBox(windowHandle,'Road','Lanes',max([find(~isDone,1) 1]));   % a new road, if there is one
     case 'Lanes',   fcn_INTERNAL_openBox(windowHandle,'Road','Paint',current.Index);
     case 'Paint',   fcn_INTERNAL_openBox(windowHandle,'Road','Objects',current.Index);
     otherwise
@@ -1823,6 +1861,29 @@ switch current.Step
         end
 end
 end % Ends fcn_INTERNAL_answer
+
+%% fcn_INTERNAL_pathsWithoutRoad
+function numWithoutRoad = fcn_INTERNAL_pathsWithoutRoad(labels)
+% How many paths have no road: none was made from them, and none lies along them
+numWithoutRoad = 0;
+for ith_path = 1:numel(labels.Area.Paths.Items)
+    path_ = labels.Area.Paths.Items(ith_path);
+    hasRoad = isfield(path_.Settings,'Road') && any(strcmp(path_.Settings.Road,{labels.Road.Name}));
+    for ith_road = 1:numel(labels.Road)
+        hasRoad = hasRoad || ~fcn_INTERNAL_isElsewhere(path_.LatLon,labels.Road(ith_road).Lanes.Items(1).LatLon);
+    end
+    numWithoutRoad = numWithoutRoad+~hasRoad;
+end
+end % Ends fcn_INTERNAL_pathsWithoutRoad
+
+%% fcn_INTERNAL_isElsewhere
+function isElsewhere = fcn_INTERNAL_isElsewhere(line, otherLine)
+% True if two lines are not along the same road: the middle of each one is more
+% than 20 m from the other. A longer or shorter line of the same road is not
+% elsewhere: one of the two middles then lies near the other line.
+middle = @(points) interp1(1:size(points,1),points,(1+size(points,1))/2);
+isElsewhere = fcn_INTERNAL_distanceToLine(middle(line),otherLine)>20 && fcn_INTERNAL_distanceToLine(middle(otherLine),line)>20;
+end % Ends fcn_INTERNAL_isElsewhere
 
 %% fcn_INTERNAL_toMeters
 function eastNorth = fcn_INTERNAL_toMeters(latLon, origin)

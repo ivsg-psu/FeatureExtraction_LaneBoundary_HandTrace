@@ -70,7 +70,9 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 - What a saved file looks like: `fcn_HandTrace_emptyLabels`, in one place. The layers follow OpenDRIVE: a road holds its lanes, paint and objects.
 - Every change is saved at once, into a new file that then takes the place of the old one. Undo goes back 50 changes, until the window is closed.
 - Each label keeps its author, date, map picture and zoom, and whether a helper made it.
-- "Nothing there" is refused while the step holds labels, and "Done" while it holds none.
+- "Nothing there" is refused while the step holds labels, and "Done" while it holds none, or while a path has no road.
+- A new outline takes the check off "In, out, where", "Paths" and "Roads"; a new arrow, off "Paths"; a new path, off "Roads". They show "!", and say what to add. Roads that are done stay done.
+- A center line drawn more than 20 m from a road, measured at the middle, never replaces the road's own.
 
 ## 5. Known limits
 
@@ -143,6 +145,7 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, Sean, 10:46 PM: "When drawing a new area, green checks should not be on unfinished items." Repaired as B017; a second fault found on the way, B018, in Documents/Claude/work_queue.md.
 - 2027-01-01, T002d (Sean, 10:09 PM): "Dragging works now". Sean also finished "Objects" with 12 poles. Asked for: fences with types, a field for "Other", types of posts (words in D026). Built the same evening, with the pavement wizard.
 - 2027-01-01, T002c (Sean, 8:16 PM), stopped at "Objects", since the map could not be moved. In Sean's words (the part on real paint and wizards is in D025):
   1. "Pan is still not working. Sean cannot figure out how to move the image (his attempt is to click and drag on the map). This is a major flaw because Sean cannot finish this labeling without that capability." Repaired as B015: the tool now moves the map itself.

@@ -1,5 +1,5 @@
 # Work queue: HandTrace   (updated 2027-01-01)
-Next IDs: Q033 · S001 · W031 · D027 · T003 · B017 · L002 · R001
+Next IDs: Q035 · S001 · W031 · D027 · T003 · B019 · L002 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -115,6 +115,8 @@ Next IDs: Q033 · S001 · W031 · D027 · T003 · B017 · L002 · R001
 - **Kept as they are, by choice, for the release notes:** `directedPathTwoWay` entries are drawn like one-way paths, since the drawing library has no two-way type. Two old wishes stay in the main demo's TO-DO: a way to compare maps, and a complete list of lane markings (USA: W018; EU: not started).
 
 ## Finished (newest first)
+- 2027-01-01 B017: after a second outline, the steps "In, out, where", "Paths" and "Roads" kept their green checks (Sean, 10:46 PM: "When drawing a new area, green checks should not be on unfinished items."). Cause: only a new path marked the step after it. Fix: a new outline, arrow or path marks the steps that depend on it "check again", and each says what to add. Guard: test case 20023.
+- 2027-01-01 B018: work was lost. "Roads" took "Done" although the two new paths had no road; the tool then opened Road 1, and the center line drawn there for the new area replaced Road 1's own (10:53 PM; found in Sean's file while repairing B017). Fix: "Done" is refused while a path has no road; a center line drawn elsewhere never replaces a road's; after "Roads", the first road that is not done opens. Guard: test case 20023. Sean's file was repaired with Sean's yes (Q034 A): Road 1's line came back from the double yellow line made from it, and the new line is Road 2. The file as it was: `Project_HandTrace\backups\2027_01_01_labels_beforeRepair\`.
 - 2027-01-01 W026: clicks on the pavement find the paved region, its edges and the shoulders (`fcn_HandTrace_findPavement`, `fcn_HandTrace_pavementEdges`). Measured on one road only; the numbers are in the design file. In Sean's hands: T002e.
 - 2027-01-01 Objects have kinds, with a field for "Other" (`fcn_HandTrace_objectKinds`, D026). Guard: test case 20021.
 - 2027-01-01 T002d: "Dragging works now" (Sean, 10:09 PM). B015 is confirmed with a real mouse. The double yellow line was not mentioned; asked again in T002e.
