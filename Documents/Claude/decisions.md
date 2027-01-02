@@ -223,3 +223,14 @@ Labels follow the real paint, not the standard. Wizard tools are wanted now.  �
 
 Why: as quoted. Found by Claude afterwards: OpenDRIVE 1.7 can hold real markings, as `<explicit>` road marks (section 9.6.2).
 Affects: W024, W026 to W029, Documents/Documentation_HandTrace_GUIdesign_labelArea.md.
+
+## D026 · 2027-01-01 22:09 ET · Sean Brennan (in this repo's own chat)
+Objects get sub-categories, fences first, with a field to type anything else; the pavement wizard is started.  ← T002d, Q030 In Sean's words:
+
+> Dragging works now, need fences as an object type (see common types in attached, search results, as possible subcategories), need textbox entry for "other" to allow user-defined values. Goal in exposing fence types is that it changes sight lines for camera systems on the vehicle, and fencing types affect LIDAR returns as well. There are fences on each side of the test area that should be visible to LIDAR, for example, of "welded wire" type. There are fence posts for these. Also, we may need different post types: one of the posts is a telephone pole which is a very severe (fatal) crash hazard. The smaller fence posts are serious collision hazards, but not fatal, usually. So having sub-categories exposed for objects would be good.
+>
+> Please start the pavement wizard.
+
+The attached list of fence types is in `fcn_HandTrace_objectKinds`. Changing the tool's file that evening: "Yes, all closed".  ← Q031
+Why: as quoted.
+Affects: W026, W030, fcn_HandTrace_labelArea, Documents/Documentation_HandTrace_GUIdesign_labelArea.md.

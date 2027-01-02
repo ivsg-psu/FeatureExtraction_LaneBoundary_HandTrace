@@ -596,8 +596,140 @@ assert(numel(areas)==2 && abs(areas(2)-111.3*0.1524)<0.2);
 assert(abs(areas(1)-(9*3.048+min(3.048,111.32-9*12.192))*0.1524)<0.2);
 delete(windowHandle); delete(labelFile);
 
-%% TEST case: wrong inputs are errors, and leave no window behind
+%% TEST case: objects have kinds, which can be typed, and changed for several at once
 figNum = 20021;
+titleString = sprintf('TEST case: objects have kinds, which can be typed, and changed for several at once');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+tool.Open('Road','Objects',1);
+state = windowHandle.UserData;
+kindList = findall(windowHandle,'Tag','objectKind');
+otherField = findall(windowHandle,'Tag','objectOther');
+
+% A fence, as a line; then its posts, as points, without pressing a button again
+tool.Set('objectType','Fence');
+assert(any(strcmp(kindList.Items,'Chain-link')) && ~any(strcmp(kindList.Items,'Stop')));
+tool.Set('objectKind','Welded wire or hog wire');
+tool.Press('objectLine'); tool.Click([40.8630 -77.8380; 40.8626 -77.8377]); tool.Finish();
+tool.Set('objectType','Pole');
+tool.Press('objectPoint'); tool.Click([40.8630 -77.8380; 40.8628 -77.83785]);
+tool.Set('objectKind','Fence post');                       % the tool in use goes on with the new kind
+tool.Click([40.8626 -77.8377]);
+labels = tool.Labels();
+items = labels.Road(1).Objects.Items;
+assert(isequal({items.Type},{'Fence','Pole','Pole','Pole'}));
+assert(strcmp(items(1).Settings.Kind,'Welded wire or hog wire') && size(items(1).LatLon,1)==2);
+assert(strcmp(items(2).Settings.Kind,'Kind not known') && strcmp(items(4).Settings.Kind,'Fence post'));
+
+% Two at once get their kind; the list and the map say so
+tool.Press('changeKind');
+assert(contains(state.Message.Text,'First choose'));
+tool.Set('lineList',{[1 2],[1 3]});
+tool.Press('changeKind');
+labels = tool.Labels();
+assert(all(arrayfun(@(item) strcmp(item.Settings.Kind,'Fence post'),labels.Road(1).Objects.Items(2:4))));
+lineList = findall(windowHandle,'Tag','lineList');
+assert(isequal(lineList.Items,{'1  Fence: Welded wire or hog wire','2  Pole: Fence post','3  Pole: Fence post','4  Pole: Fence post'}));
+assert(isequal(lineList.Value,{[1 2],[1 3]}));             % they stay chosen
+mapTexts = get(findall(state.Map,'Type','text','Tag','label'),'String');
+assert(any(strcmp(mapTexts,'2  Pole: Fence post')) && any(strcmp(mapTexts,'4')));
+
+% "Other" shows a field; nothing typed is refused, a text is the kind
+assert(~otherField.Visible);
+tool.Set('objectKind','Other');
+assert(otherField.Visible);
+tool.Press('objectPoint');
+assert(contains(state.Message.Text,'First type'));
+tool.Click([40.8625 -77.8377]);
+assert(isequal(tool.Labels(),labels));
+tool.Set('objectOther','  Weather station ');
+tool.Press('objectPoint'); tool.Click([40.8625 -77.8377]);
+after = tool.Labels();
+assert(strcmp(after.Road(1).Objects.Items(5).Settings.Kind,'Weather station'));
+tool.Set('objectType','Tree');
+assert(~otherField.Visible);
+
+% A label saved before objects had kinds still has a name
+old = after;
+old.Road(1).Objects.Items(5).Settings = struct();
+old.Road(1).Objects.Items(5).Type = 'Pole';
+delete(windowHandle);
+labels = old; save(labelFile,'labels');
+[windowHandle, tool] = fcn_HandTrace_labelArea(LabelFile=labelFile, Visible='off');
+tool.Open('Road','Objects',1);
+assert(strcmp(get(findall(windowHandle,'Tag','lineList'),'Items'),'5  Pole, kind not known')*(1:5)'==5);
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: clicks on the pavement find its edges and the shoulders
+figNum = 20022;
+titleString = sprintf('TEST case: clicks on the pavement find its edges and the shoulders');
+fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
+
+[windowHandle, tool, labelFile] = fcn_INTERNAL_open();
+fcn_INTERNAL_twoRoads(tool);
+tool.Open('Road','Lanes',2);
+tool.Set('laneWidth',11);                                  % 3.35 m
+before = tool.Labels();
+state = windowHandle.UserData;
+% A made-up picture of road 2, which runs south, so that no internet is needed:
+% its pavement is 3.9 m wide on the left (east) and 4.5 m on the right (west)
+picture = fcn_INTERNAL_madeUpRoad([40.8622 40.8639],-77.8370);
+setappdata(windowHandle,'pavement',struct('Picture',picture,'Line',before.Road(2).Lanes.Items(1).LatLon,'Region',[],'Radius',[]));
+toDegrees = @(metersEast,latitude) [latitude, -77.8370+metersEast/(111320*cosd(40.863))];
+
+tool.Press('usePavement');
+assert(contains(state.Message.Text,'First press'));
+tool.Press('findPavement');
+tool.Click(toDegrees(1.7,40.8630));
+assert(contains(state.Message.Text,'right edge is not found yet'));
+assert(~isempty(findall(state.Map,'Type','polygon','Tag','pavement')));
+tool.Press('usePavement');                                 % refused: one lane is missing
+assert(isequal(tool.Labels(),before));
+tool.Click(toDegrees(0.8,40.8622+42/111040));              % on the edge of the car: left out
+assert(contains(state.Message.Text,'mixed') && size(windowHandle.UserData.Points,1)==1);
+tool.Click(toDegrees(-1.7,40.8630));
+assert(contains(state.Message.Text,'Shoulders would be'));
+assert(isequal(tool.Labels(),before));                     % still only a proposal
+tool.Press('usePavement');
+
+labels = tool.Labels();
+items = labels.Road(2).Lanes.Items;
+assert(isequal({items.Type},{'Center line','Left edge of pavement','Right edge of pavement'}));
+assert(abs(items(1).Settings.ShoulderLeft-(3.9-3.35))<0.2 && abs(items(1).Settings.ShoulderRight-(4.5-3.35))<0.2);
+assert(strcmp(items(2).MadeBy,'helper') && ~items(2).Checked);
+assert(isempty(findall(state.Map,'Tag','pavement')));
+assert(abs(get(findall(windowHandle,'Tag','shoulderRight'),'Value')*0.3048-items(1).Settings.ShoulderRight)<0.01);
+
+% A point of an edge can be moved; a new center line leaves the edges alone
+tool.Press('correct');
+from = items(3).LatLon(2,:);
+tool.Drag(from,from+[0 0.00001]);
+labels = tool.Labels();
+assert(strcmp(labels.Road(2).Lanes.Items(3).MadeBy,'helper, corrected'));
+tool.Press('drawCenterline'); tool.Click([40.8638 -77.8370; 40.8624 -77.8370]); tool.Finish();
+labels = tool.Labels();
+assert(numel(labels.Road(2).Lanes.Items)==3);
+
+% A color spread from the user is used; the wizard, run again, leaves two edges
+tool.Press('findPavement');
+setappdata(windowHandle,'pavement',struct('Picture',picture,'Line',labels.Road(2).Lanes.Items(1).LatLon,'Region',[],'Radius',[]));
+tool.Click([toDegrees(1.7,40.8630); toDegrees(-1.7,40.8630)]);
+tool.Set('colorSpread',0.07);
+pavement = getappdata(windowHandle,'pavement');
+assert(isequal(pavement.Region.Radius,[0.07; 0.07]));
+tool.Press('usePavement'); tool.Press('answerDone');
+labels = tool.Labels();
+assert(numel(labels.Road(2).Lanes.Items)==3 && all([labels.Road(2).Lanes.Items.Checked]));
+assert(strcmp(labels.Road(2).Lanes.Answer,'present'));
+% Several roads at once: each needs its own clicks, so there is no button
+tool.Open('Road','Lanes',0);
+assert(isempty(findall(windowHandle,'Tag','findPavement')));
+delete(windowHandle); delete(labelFile);
+
+%% TEST case: wrong inputs are errors, and leave no window behind
+figNum = 20023;
 titleString = sprintf('TEST case: wrong inputs are errors, and leave no window behind');
 fprintf(1,'Figure %.0f: %s\n',figNum, titleString);
 
@@ -708,3 +840,36 @@ tool.Press('answerDone');
 tool.Press('roadsFromPaths'); tool.Press('answerDone');
 tool.Open('Road','Lanes',0); tool.Press('setLanes'); tool.Press('answerDone');
 end % Ends fcn_INTERNAL_twoRoads
+
+
+%% fcn_INTERNAL_madeUpRoad
+function [picture, centerLine] = fcn_INTERNAL_madeUpRoad(southNorth, longitude)
+% A made-up picture of a road that runs north, so that no internet is needed and
+% the true edges are known: pavement from 4.5 m left to 3.9 m right of the
+% center line, two yellow stripes, two white lines 3.3 m from it, grass, a dark
+% shadow across the road, and a red car in the right lane
+pixelSize = 2*pi*6378137/(256*2^20);
+metersPerPixel = pixelSize*cosd(southNorth(1));
+y = 6378137*asinh(tand(southNorth));
+numRows = ceil(diff(y)/pixelSize); numColumns = 360;
+across = ((1:numColumns)-0.5-numColumns/2)*metersPerPixel;   % meters to the right
+along = (numRows-(1:numRows)'+0.5)*metersPerPixel;           % meters from the south end
+colors = repmat(reshape([70 95 45],1,1,3),numRows,numColumns);
+colors = fcn_INTERNAL_paint(colors,across>-4.5 & across<3.9,[150 146 140]);
+colors = fcn_INTERNAL_paint(colors,abs(abs(across)-0.15)<0.10,[205 165 70]);
+colors = fcn_INTERNAL_paint(colors,abs(abs(across)-3.3)<0.10,[225 222 215]);
+isShadow = along>20 & along<20.6;
+colors(isShadow,:,:) = 0.45*colors(isShadow,:,:);
+isCar = along>40 & along<44.5;
+colors(isCar,across>0.8 & across<2.6,1) = 150; colors(isCar,across>0.8 & across<2.6,2:3) = 20;
+grain = 3*randn(RandStream('mt19937ar','Seed',1),numRows,numColumns);
+picture = struct('Image',uint8(colors+grain), 'XLimits',6378137*deg2rad(longitude)+[-1 1]*numColumns/2*pixelSize, ...
+    'YLimits',y(1)+[0 numRows]*pixelSize, 'IsKnown',true(numRows,numColumns), 'Credit','made up');
+centerLine = [southNorth(1)+2e-5 longitude; southNorth(2)-2e-5 longitude];
+
+    function colors = fcn_INTERNAL_paint(colors, isHere, color)
+        for ith_color = 1:3
+            colors(:,isHere,ith_color) = color(ith_color);
+        end
+    end % Ends fcn_INTERNAL_paint
+end % Ends fcn_INTERNAL_madeUpRoad

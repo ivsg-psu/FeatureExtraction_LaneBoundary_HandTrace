@@ -200,7 +200,7 @@ To get a local copy up and running follow these simple steps.
 
 ### Installation
 
-1. Make sure to run MATLAB R2025b or later: this is the release the code is tested on. Filled areas on a map also need the Mapping Toolbox.
+1. Make sure to run MATLAB R2025b or later: this is the release the code is tested on. Filled areas on a map also need the Mapping Toolbox; finding pavement needs the Image Processing Toolbox too.
 
 2. Clone the repo
 
@@ -454,6 +454,10 @@ Its design and known limits are in Documents/Documentation_HandTrace_GUIdesign_l
 #### fcn_HandTrace_emptyLabels, fcn_HandTrace_labelStatus, fcn_HandTrace_roadsFromPaths, fcn_HandTrace_laneLines
 
 These four do the work behind it. fcn_HandTrace_roadsFromPaths turns the paths that vehicles take into roads: paths side by side become the lanes of one road. fcn_HandTrace_emptyLabels says what a saved set of labels looks like. fcn_HandTrace_labelStatus says which steps are done, open or locked, and what is missing. fcn_HandTrace_laneLines gives the lane borders of a road from its center line, with the paint that is usual there.
+
+#### fcn_HandTrace_findPavement, fcn_HandTrace_pavementEdges, fcn_HandTrace_objectKinds
+
+fcn_HandTrace_findPavement finds the paved region around one click per lane in the satellite picture, by similar color. fcn_HandTrace_pavementEdges measures from it how far the pavement goes on each side of a road. Both need the Image Processing Toolbox, and the first needs the internet. fcn_HandTrace_objectKinds lists the kinds of objects that can be labeled, such as the types of fences and poles.
 
 #### fcn_HandTrace_createMenusFromFile
 

@@ -31,9 +31,13 @@ function emptyPart = fcn_HandTrace_emptyLabels(options)
 %        labels.Area.Paths          - step: the paths vehicles take
 %        labels.Area.Split          - step: the paths are split into roads
 %        labels.Road(k).Name
-%        labels.Road(k).Lanes       - step: the center line, and how many lanes
+%        labels.Road(k).Lanes       - step: the center line first, with how many
+%                                     lanes; then the edges of the pavement,
+%                                     if they were found
 %        labels.Road(k).Paint       - step: painted lines
-%        labels.Road(k).Objects     - step: signs, poles, driveways, ...
+%        labels.Road(k).Objects     - step: signs, poles, fences, ...; Type is
+%                                     the group, Settings.Kind the kind
+%                                     (fcn_HandTrace_objectKinds)
 %        labels.Junction(k).Name
 %        labels.Junction(k).LatLon  - where it is, [latitude longitude]
 %        labels.Junction(k).Connections - step: which lanes meet which

@@ -1,11 +1,11 @@
 # GUI design: fcn_HandTrace_labelArea
 
-**Status:** THIRD VERSION (2027-01-01), after Sean labeled the first road from start to end. Tested hidden, through its own buttons; clicks and drags of a real mouse cannot be tested that way.
+**Status:** FOURTH VERSION (2027-01-01), with kinds of objects and the pavement wizard. Tested hidden, through its own buttons; clicks and drags of a real mouse cannot be tested that way.
 
 ## Review now
 
-- T002d, below: moving the map, and finishing the same road.
-- The wizards, under "Plan": their order, and a first trial.
+- T002e, below: the pavement wizard, and the kinds of objects.
+- The wizards, under "Plan": the next ones.
 
 ## 1. What it is
 
@@ -18,7 +18,7 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 ## 2. The window
 
 - **Top line:** what just happened, or what to do now, on yellow. Every press of a button gets an answer here.
-- **Map** (left): satellite picture. Drag moves it and the wheel zooms, also while drawing; a movement of 4 pixels or less is a click. The tool moves the map itself, without MATLAB's own dragging, which did not work in Sean's window. MATLAB's own map toolbar is off, since a click on it would also count as a click on the map. The points of the current step are white circles, larger while they can be moved.
+- **Map** (left): satellite picture. Drag moves it and the wheel zooms, also while drawing; a movement of 4 pixels or less is a click. The tool moves the map itself, without MATLAB's own dragging, which did not work in Sean's window (the new way does: T002d). MATLAB's own map toolbar is off, since a click on it would also count as a click on the map. The points of the current step are white circles, larger while they can be moved.
 - **Line below the map:** zoom buttons, the zoom level with the size of a pixel and whether it is enough for paint, the place of the mouse, when the labels were last saved, "Undo", and "Save and close".
 - **Task** (right): the step being worked on: its question, a count of what it holds, its tools, and the answer buttons. The tool in use is orange.
 - **Rows** (bottom): one row for the area, one that opens a step for all roads at once, then one per road and junction. They scroll in both directions.
@@ -55,9 +55,18 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 **The helper for paint:** "Put the usual lines" places a line at each lane border, with the paint that is usual there. It does not look at the picture. When it runs again, for example after the lanes were changed, it replaces its own lines, also accepted ones; what a person drew or corrected stays. Shoulders get no paint at their outer edge.
 
+**Objects** have a group and a kind, from one list in `fcn_HandTrace_objectKinds`: 16 types of fences, 6 of poles, and so on (D026). For the kind "Other", a field opens to type anything. A fence is drawn as a line, its posts as points. The list of objects takes several at once: choose them, then "Chosen ones: this kind". On the map each object has its number, and the first of each kind its name. The list also says whether a camera sees through a fence (Claude's estimate, from the descriptions Sean gave), and how bad a crash is where Sean said so: a telephone pole can kill, a fence post usually does not. How strongly each kind returns LIDAR is not in it yet (W030).
+
+![Objects with their numbers: one telephone pole, and fence posts](../Images/GUIdesign_labelArea_objectKinds.png)
+
+**The helper for the pavement:** in "Lanes", press "Find pavement", and click plain pavement once in each lane. The pink area grows with each click, and the line on top says how wide the shoulders would be. "Set shoulders" accepts it: the two edges become lines whose points can be moved, and the shoulders get what is left beside the lanes. Nothing is changed before that. "Color spread" is suggested for each click and can be changed. A click on mixed colors, such as a car, is left out, and the tool says so. Backspace takes back a click, Escape stops.
+
+![Two clicks, in yellow, found the pavement, in pink](../Images/GUIdesign_labelArea_findPavement.png)
+
 ## 4. Rules in the code
 
 - Which step is open: `fcn_HandTrace_labelStatus`, in one place.
+- Which kinds of objects there are: `fcn_HandTrace_objectKinds`, in one place.
 - What a saved file looks like: `fcn_HandTrace_emptyLabels`, in one place. The layers follow OpenDRIVE: a road holds its lanes, paint and objects.
 - Every change is saved at once, into a new file that then takes the place of the old one. Undo goes back 50 changes, until the window is closed.
 - Each label keeps its author, date, map picture and zoom, and whether a helper made it.
@@ -74,7 +83,7 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 ## Plan
 
-1. Sean tries it (T002d).
+1. Sean tries it (T002e).
 2. Fix what gets in the way.
 3. Next places, in Sean's order (README.md): a simple intersection, the test track, the Reber parking lot.
 4. Candidates for the next helpers: lines found in the picture (see below), and the row of stalls.
@@ -86,46 +95,33 @@ Layout F4 of Documentation_HandTrace_interfaceMockups.md, in one MATLAB window (
 
 Each one proposes; the user accepts or corrects, and a guess stays marked "?" until then. Proposed order, since each uses the result of the one before (the order is Claude's, Q030):
 
-1. **Pavement** (W026): the user clicks it, and the selection spreads over the picture to similar color.
+1. **Pavement** (W026): built, see below.
 2. **Paint** (W024): with the direction of the pavement known, lines are found across the road, with color, and whether solid or broken. What is saved is the real paint, with the real start and end of each dash (W028).
-3. **Lanes and shoulders** (W026, W024): lanes from the paint and the paved width; shoulders from the outer line to the edge of the pavement.
+3. **Lanes** (W024): from the paint and the paved width. The shoulders are built already, from the lanes' outer border to the edge of the pavement.
 4. **Going on along the road** (W027): the same in steps, in each direction, each step approved by the user; it stops at a junction, or when the fit gets poor.
 5. **Poles** (W029): only as a trial. They are thin, and seen from above mostly by their shadows.
 
-**A first trial of the pavement click,** on the picture of the test track's road at zoom 20 (`claudeRun_wizardTwoClicks.m` in Claude's scratch folder). Distance in hue and saturation, as Sean proposed, with the radius taken from the spread of the color around the click:
+**The pavement wizard is built** (`fcn_HandTrace_findPavement`, `fcn_HandTrace_pavementEdges`), on Sean's idea: distance in hue and saturation, with the radius taken from the spread of the color around the click, at most 0.10. Measured on the road beside the test track, at zoom 20:
 
-![One click finds one lane; a click in each lane finds the whole pavement](../Images/wizardTrial_pavementClicks.png)
+- 24 single clicks: 23 found their lane, and none took the grass. One lay on the car in the picture and is refused.
+- Four pairs of clicks gave the same edges within 0.1 m: 4.10 to 4.15 m left and 3.80 to 3.90 m right of the center line. One more pair, in the tool, gave shoulders of 3.0 ft and 2.1 ft. Sean had set 3 ft on both sides.
+- A click goes on for the whole 300 m looked at, past poles' shadows. A car in the lane stops it: click again behind the car. Where the yellow line ends, as at the junction in the south, it turns into the other lane.
+- On a made-up road with known edges, they are found within 0.2 m. They lie a little too far inside, by about one pixel (0.11 m).
+- The first click takes about 7 s for this 55 m of road, to read the picture, and about 20 s for 300 m; each further click 0.2 s.
 
-- One click fills its own lane, from the yellow line to the edge of the pavement, across the white line and a pole's shadow. The yellow line stops it, so each side needs a click.
-- Five places were tried in each lane, in all 25 pairs. At least 98% of the pavement was found each time.
-- **It failed for one of the ten clicks:** the radius came out about ten times too large, and the selection covered the grass too. The limit needed on the radius is not built yet.
-- The found pavement ends 4.11 m left and 3.88 m right of the center line. Sean's shoulders end at 4.11 m on both sides.
-- The two yellow stripes show as two peaks about 0.30 m apart; the standard's drawing has 0.305 m. A pixel is 0.11 m.
+![Two clicks on 300 m of the road beside the test track; black was not fetched](../Images/wizard_pavementWholeRoad.png)
 
-Weakest point: one straight road, good paint, one picture. Gravel, concrete, shade and worn paint are not tried.
+Two traps in MATLAB's map pictures, both found on the way: for a large area, `readBasemapImage` gives the coarser picture of zoom 19 without saying so, which lies about 1 m to the side; and the names of the picture's owners are printed into each picture, where they hid a lane. The function reads small tiles, checks their resolution, and leaves the printed part out.
+
+Weakest point: one straight road, good paint, one picture. Gravel, concrete, deep shade and worn paint are not tried. It needs the Image Processing Toolbox, and the internet.
 
 **OpenDRIVE can hold the real paint.** Besides repeated patterns, version 1.7 has `<explicit>` road marks (section 9.6.2), for "irregular road markings that cannot be described by repetitive line patterns": single pieces, each with its own start and length. The standard says to use them for measured data.
 
 ## Tests for the user
 
-### T002d: moving the map, and finishing the road
+### T002e: the pavement, and kinds of objects
 
-Why Sean: Claude cannot use a real mouse in the hidden tests. Code has checked the steps, the numbers, saving, and how far the map moves for a given movement of the mouse, in every mode.
-
-In MATLAB, in the repo's folder:
-
-```
-fcn_HandTrace_labelArea
-```
-
-1. Press on the map and drag: does the map follow the mouse, smoothly enough to work with? With no tool, with "Place a point", and with "Move a point" (beside the circles).
-2. Does a plain click still place a point where expected?
-3. Is the double yellow line right, close up and far out?
-4. Finish the road: "Objects", "Check", "Save and close". What is still tedious?
-
-### T002c (done in part, replaced by T002d)
-
-Why Sean: Claude cannot use a real mouse in the hidden tests, nor judge how the texts feel. Code has checked the steps, the numbers, saving, and the map's lines, also on a copy of Sean's labels.
+Why Sean: whether the pink area fits the real pavement, and whether the steps feel quick, only a person can judge. Code has checked the steps, the numbers, and saving, also on a copy of Sean's labels.
 
 In MATLAB, in the repo's folder:
 
@@ -133,12 +129,11 @@ In MATLAB, in the repo's folder:
 fcn_HandTrace_labelArea
 ```
 
-Road 1 still has the two lanes each way that stood in for shoulders. Open its box "Lanes", set 1 and 1, the width, and the shoulders; press "Done"; then "Put the usual lines". Please judge:
-
-1. "Move a point" is on: can the map be moved by dragging beside the circles, and a circle by dragging it?
-2. Are the names beside the painted lines readable, and not in the way?
-3. Is it clear how to add a shoulder, and how to finish after "Check"?
-4. What is still tedious?
+1. Open the box "Lanes" of Road 1. Press "Find pavement", and click once in each lane. Does the pink fit? Press "Set shoulders".
+2. Try one click where it should fail: on the grass, on the car, on the edge. Is it clear what happened?
+3. Open "Objects". Poles 2 to 12 look like fence posts: choose them in the list (click the first, Shift and click the last), set "Pole" and "Fence post", then "Chosen ones: this kind". Pole 1 looks like the telephone pole.
+4. Draw the two fences as lines, kind "Welded wire or hog wire". Is a kind missing, or a list too long?
+5. Is the double yellow line right, close up and far out? (left from T002d)
 
 The labels are saved in `Data/Labels`. Closing the window at any time loses nothing.
 
@@ -148,6 +143,7 @@ See Documents/Claude/work_queue.md, "Waiting on the user".
 
 ## Change log
 
+- 2027-01-01, T002d (Sean, 10:09 PM): "Dragging works now". Sean also finished "Objects" with 12 poles. Asked for: fences with types, a field for "Other", types of posts (words in D026). Built the same evening, with the pavement wizard.
 - 2027-01-01, T002c (Sean, 8:16 PM), stopped at "Objects", since the map could not be moved. In Sean's words (the part on real paint and wizards is in D025):
   1. "Pan is still not working. Sean cannot figure out how to move the image (his attempt is to click and drag on the map). This is a major flaw because Sean cannot finish this labeling without that capability." Repaired as B015: the tool now moves the map itself.
   2. "The double yellow line in the middle has a spacing between the lines that is not fixed with zoom. [...] It should be a fixed (geometric) distance." Repaired as B016: all paint is drawn in its real size on the ground.
